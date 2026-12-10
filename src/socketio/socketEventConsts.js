@@ -31,6 +31,8 @@ exported.TICKETS_STATUS_SET = '$trudesk:tickets:status:set'
 
 exported.TICKETS_UI_GROUP_UPDATE = '$trudesk:tickets:ui:group:update'
 exported.TICKETS_GROUP_SET = '$trudesk:tickets:group:set'
+exported.TICKETS_GROUP_SET_ERROR = '$trudesk:tickets:group:set:error'
+exported.TICKETS_TRANSFER_UPDATE = '$trudesk:client:ticket:transfer:update'
 
 exported.TICKETS_UI_TYPE_UPDATE = '$trudesk:tickets:ui:type:update'
 exported.TICKETS_TYPE_SET = '$trudesk:tickets:type:set'

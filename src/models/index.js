@@ -16,6 +16,7 @@ const RecurringTask = require('./recurringTask')
 const Asset = require('./asset')
 const TicketTemplate = require('./ticketTemplate')
 const Document = require('./document')
+const GroupTransferRequest = require('./groupTransferRequest')
 
 module.exports = {
   User,
@@ -35,5 +36,6 @@ module.exports = {
   RecurringTask,
   Asset,
   TicketTemplate,
-  Document
+  Document,
+  GroupTransferRequest
 }

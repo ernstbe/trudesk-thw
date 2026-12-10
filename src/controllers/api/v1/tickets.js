@@ -423,6 +423,13 @@ apiTickets.create = async function (req, res) {
       response.error = 'Forbidden: group not accessible to this user'
       return res.status(403).json(response)
     }
+    // #group-transfer-approval: non-admins only file into their own groups.
+    const { canUseGroupDirectly } = require('../../../helpers/groupTransfer')
+    if (!(await canUseGroupDirectly(req.user, postData.group.toString()))) {
+      response.success = false
+      response.error = 'Tickets können nur in eigenen Gruppen erstellt werden'
+      return res.status(403).json(response)
+    }
 
     const HistoryItem = {
       action: 'ticket:created',
@@ -753,12 +760,17 @@ apiTickets.update = async function (req, res) {
       // catch below maps to the same 400 response as before, and a
       // statusCode=403 error for group moves the caller may not perform.
       const { applyTicketUpdate } = require('../ticketUpdateHelper')
-      await applyTicketUpdate(ticket, reqTicket, req.user)
+      const { transferRequest } = await applyTicketUpdate(ticket, reqTicket, req.user)
 
       const savedTicket = await ticket.save()
 
       if (!permissions.canThis(user.role, 'tickets:notes')) {
         savedTicket.notes = []
+      }
+
+      // #group-transfer-approval: group move parked as a request (see v2).
+      if (transferRequest) {
+        return res.status(202).json({ success: true, error: null, ticket: savedTicket, transferRequest })
       }
 
       return res.json({
@@ -767,7 +779,7 @@ apiTickets.update = async function (req, res) {
         ticket: savedTicket
       })
     } catch (err) {
-      const status = err.statusCode === 403 ? 403 : 400
+      const status = err.statusCode === 403 || err.statusCode === 409 ? err.statusCode : 400
       return res.status(status).json({ success: false, error: err.message })
     }
   } else {
@@ -948,6 +960,7 @@ apiTickets.delete = async function (req, res) {
   try {
     const ticketModel = require('../../../models/ticket')
     await ticketModel.softDelete(oId)
+    await require('../../../helpers/groupTransfer').removeForTicket(oId)
     emitter.emit('ticket:deleted', oId)
     res.json({ success: true, error: null })
   } catch (err) {

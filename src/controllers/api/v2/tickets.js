@@ -25,6 +25,7 @@ const { getDeadlineStatus } = require('../../../helpers/deadlineHelper')
 const { resolveDefaultTicketStatus } = require('../../../helpers/defaultTicketStatus')
 const { parseChecklistField } = require('./checklistParser')
 const { resolveVisibleGroups, assertTicketGroupVisible, assertUsersCanAccessGroup } = require('../../../helpers/visibleGroups')
+const { canUseGroupDirectly, withdrawIfResolved, removeForTicket } = require('../../../helpers/groupTransfer')
 
 const ticketsV2 = {}
 
@@ -90,6 +91,12 @@ ticketsV2.create = async function (req, res) {
     const allowedGroupIds = (await resolveVisibleGroups(req.user)).map(id => id.toString())
     if (!allowedGroupIds.includes(postData.group.toString())) {
       return apiUtils.sendApiError(res, 403, 'Forbidden: group not accessible to this user')
+    }
+    // #group-transfer-approval: non-admins only file into groups they are a
+    // direct member of (incl. their own private group) — department
+    // visibility alone is not enough.
+    if (!(await canUseGroupDirectly(req.user, postData.group.toString()))) {
+      return apiUtils.sendApiError(res, 403, 'Tickets können nur in eigenen Gruppen erstellt werden')
     }
 
     const status = await resolveDefaultTicketStatus()
@@ -295,18 +302,26 @@ ticketsV2.update = async function (req, res) {
     await assertTicketGroupVisible(req.user, ticket)
 
     const { applyTicketUpdate } = require('../ticketUpdateHelper')
-    await applyTicketUpdate(ticket, putTicket, req.user)
+    const { transferRequest } = await applyTicketUpdate(ticket, putTicket, req.user)
 
     const savedTicket = await ticket.save()
 
     if (!permissions.canThis(req.user.role, 'tickets:notes')) savedTicket.notes = []
 
+    // #group-transfer-approval: a move into a foreign group was parked as a
+    // request instead of applied — 202 tells the client the group did not
+    // change (all other fields did).
+    if (transferRequest) {
+      return res.status(202).json({ success: true, ticket: savedTicket, transferRequest })
+    }
+
     return apiUtils.sendApiSuccess(res, { ticket: savedTicket })
   } catch (err) {
     // Group moves into a group the caller cannot see are rejected by the
     // update helper with statusCode=403 (same gate as ticket create, PR #97).
-    if (err.statusCode === 403) {
-      return apiUtils.sendApiError(res, 403, err.message)
+    // 400/409: transfer request without reason / one already pending.
+    if (err.statusCode === 403 || err.statusCode === 409 || err.statusCode === 400) {
+      return apiUtils.sendApiError(res, err.statusCode, err.message)
     }
     // Bad input → 400 (v2 convention since the recurringTasks endpoints):
     //  - ValidationError: schema cast failures on save (e.g. bogus status id)
@@ -398,6 +413,8 @@ ticketsV2.batchUpdate = async function (req, res) {
 
       if (batchTicket.status !== undefined) {
         await ticket.setStatus(req.user._id, batchTicket.status)
+        // Closing withdraws a pending group transfer request.
+        await withdrawIfResolved(ticket, req.user._id, batchTicket.status)
       }
 
       if (batchTicket.assignee !== undefined) {
@@ -489,6 +506,7 @@ ticketsV2.delete = async function (req, res) {
 
     const success = await Models.Ticket.softDeleteUid(uid)
     if (!success) return apiUtils.sendApiError(res, 500, 'Unable to delete ticket')
+    await removeForTicket(ticket._id)
 
     return apiUtils.sendApiSuccess(res, { deleted: true })
   } catch (err) {
@@ -504,6 +522,7 @@ ticketsV2.permDelete = async function (req, res) {
   try {
     const success = await Models.Ticket.deleteOne({ _id: id })
     if (!success) return apiUtils.sendApiError(res, 400, 'Unable to delete ticket')
+    await removeForTicket(id)
 
     return apiUtils.sendApiSuccess(res, { deleted: true })
   } catch (err) {
@@ -1299,6 +1318,7 @@ ticketsV2.batchDelete = async function (req, res) {
         owner: req.user._id
       })
       await ticket.save()
+      await removeForTicket(ticket._id)
       results.deleted++
     } catch (err) {
       results.failed++

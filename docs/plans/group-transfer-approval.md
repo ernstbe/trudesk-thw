@@ -1,7 +1,7 @@
 # Plan: Freigabe für Gruppenwechsel (Approval Board) – Backend
 
 Gegenstück: `THW-Ticket-App-PWA/docs/plans/group-transfer-approval.md` (UI).
-Status: geplant · Stand: 10.12.2026
+Status: umgesetzt (Backend) · Stand: 10.12.2026
 
 ## Ziel
 
@@ -43,7 +43,7 @@ Die Regel wird **im Backend** durchgesetzt, damit niemand sie über die API oder
 
 ## Umsetzung
 
-### 1. Modell `src/models/groupTransferRequest.js`
+### 1. Modell `src/models/groupTransferRequest.js` ✅
 
 ```js
 {
@@ -65,7 +65,7 @@ Die Regel wird **im Backend** durchgesetzt, damit niemand sie über die API oder
 - In `src/models/index.js` registrieren.
 - Helper: `isMemberOfGroup(userId, groupId)` und `getApproversForGroup(groupId)` (Agent/Admin-Mitglieder, als Fallback alle Admins), zum Beispiel in `src/helpers/groupTransfer.js`.
 
-### 2. Gate in `applyTicketUpdate`
+### 2. Gate in `applyTicketUpdate` ✅
 
 Bei `reqTicket.group`, wenn sich die Gruppe ändert:
 
@@ -80,16 +80,16 @@ Bei `reqTicket.group`, wenn sich die Gruppe ändert:
 
 Event `ticket:transfer:requested` → Notification + Socket an die Approver.
 
-### 3. trudesk-Web (Socket-Pfad)
+### 3. trudesk-Web (Socket-Pfad) ✅
 
 `ticketSocket.js` Gruppenwechsel: Wenn nicht Admin und kein Mitglied der Zielgruppe → **nicht verschieben**. Stattdessen eine Fehlermeldung an den Client senden: „Wechsel in eine fremde Gruppe nur über die THW Ticket App mit Begründung.“ (Dort gibt es kein Begründungsfeld, deshalb keine Anfrage.)
 
-### 4. Create-Gate verschärfen
+### 4. Create-Gate verschärfen ✅
 
 Bei v1 und v2 `create`, für Nicht-Admins: Die Zielgruppe muss eine Gruppe sein, in der der Nutzer Mitglied ist, oder seine eigene private Gruppe. Sonst `403 'Tickets können nur in eigenen Gruppen erstellt werden'`.
 Das gilt auch für Agents, obwohl sie heute alle Gruppen ihres Departments sehen. `GET groups` für das Create-Formular bleibt unverändert, weil die PWA selbst filtert. Alternativ kommt ein Query-Parameter `?createable=true` dazu (bevorzugt).
 
-### 5. API v2 (`src/controllers/api/v2/groupTransfers.js` + Routes)
+### 5. API v2 (`src/controllers/api/v2/groupTransfers.js` + Routes) ✅
 
 | Methode | Route | Zweck |
 |---|---|---|
@@ -117,17 +117,17 @@ Alle Routen mit `apiv2Auth`. Bei approve/deny wird geprüft, ob der Aufrufer App
 - `status = 'withdrawn'`, Verlaufseintrag „Übertragungsanfrage an *X* zurückgezogen“
 - Keine Notification; per Socket wird nur das Badge der Approver aktualisiert
 
-### 6. Erinnerung
+### 6. Erinnerung ✅
 
 Ein täglicher Job im vorhandenen Task-Runner: Offene Anfragen mit `createdAt` älter als 14 Tage **und** (`lastRemindedAt` leer oder älter als 14 Tage) → Notification an die Approver, danach `lastRemindedAt` setzen.
 
-### 7. Aufräumen
+### 7. Aufräumen ✅
 
 - Wird ein Ticket gelöscht, werden seine offenen Anfragen gelöscht.
 - Wechselt ein Admin die Gruppe direkt, während eine Anfrage offen ist, wird die Anfrage `withdrawn`, mit dem Verlaufseintrag „durch Admin-Änderung erledigt“.
 - Wird ein Ticket geschlossen (Status mit `isResolved` o. ä., in `applyTicketUpdate`, im Socket-Statuswechsel und in `batchUpdate`), wird die offene Anfrage `withdrawn`, mit Verlaufseintrag.
 
-### 8. Tests (Mocha, `test/`)
+### 8. Tests (Mocha, `test/`) ✅
 
 - Mitglied verschiebt → direkt; Admin verschiebt → direkt
 - Nicht-Mitglied ohne Begründung → 400; mit Begründung → 202, Gruppe unverändert, andere Felder übernommen
@@ -143,21 +143,31 @@ Ein täglicher Job im vorhandenen Task-Runner: Offene Anfragen mit `createdAt` �
 - Socket-Gruppenwechsel in fremde Gruppe → nicht verschoben
 - Erinnerungsjob: nach 14 Tagen genau eine Erinnerung
 
-### 9. Doku
+### 9. Doku ✅
 
 `CHANGELOG.md` und Swagger (`/apidoc`) ergänzen.
 
 ## Reihenfolge
 
-1. Modell + Helper
-2. Gate in `applyTicketUpdate` + Controller (202)
-3. Socket-Pfad + Create-Gate
-4. Endpunkte approve/deny/list/count
-5. Notifications + Erinnerungsjob
-6. Tests, Lint, CHANGELOG
-7. Danach die PWA umsetzen (siehe Gegenstück)
+- [x] 1. Modell + Helper (`src/models/groupTransferRequest.js`, `src/helpers/groupTransfer.js`)
+- [x] 2. Gate in `applyTicketUpdate` + Controller (202)
+- [x] 3. Socket-Pfad + Create-Gate (inkl. `GET /api/v2/groups?createable=true`)
+- [x] 4. Endpunkte approve/deny/withdraw/list/count (`src/controllers/api/v2/groupTransfers.js`)
+- [x] 5. Notifications + Erinnerungsjob (`taskRunner.remindPendingTransfers`, täglich 07:40)
+- [x] 6. Tests (`test/api/groupTransferApproval.js`), Lint, CHANGELOG, Swagger (`src/swagger-docs/groupTransfers.yaml`)
+- [ ] 7. Danach die PWA umsetzen (siehe Gegenstück)
 
 ## Offene Punkte
 
-- Kann `batchUpdate` die Gruppe ändern? Beim Umsetzen prüfen und gegebenenfalls dasselbe Gate einbauen.
-- Elasticsearch: Muss der Index nach einem Gruppenwechsel per Approve aktualisiert werden? Vermutlich passiert das schon über `ticket:updated`, kurz prüfen.
+- [x] Kann `batchUpdate` die Gruppe ändern? **Nein** (nur Status, Assignee, Priorität). Kein Gate nötig; der Status-Pfad zieht offene Anfragen beim Schließen zurück.
+- [x] Elasticsearch: Der Index wird über `ticket:updated` aktualisiert (`src/elasticsearch/index.js`). Approve speichert das Ticket, der Post-Save-Hook feuert das Event. Nichts zusätzlich nötig.
+
+## Umsetzungsnotizen
+
+- Ein **direkter** Gruppenwechsel (Admin oder Mitglied) zieht eine offene Anfrage zurück, nicht nur der Admin-Wechsel. Verlaufseintrag: „durch Admin-Änderung erledigt“ bzw. „durch direkte Gruppenänderung erledigt“.
+- Die Anfrage wird erst angelegt, nachdem alle anderen Felder des Payloads fehlerfrei angewendet wurden. Ein ungültiges Feld (z. B. `dueDate`) erzeugt also keine verwaiste Anfrage.
+- Zusätzlicher Endpunkt `GET /api/v2/tickets/:uid/transfer-requests`: alle Anfragen eines Tickets, damit die PWA frühere Ablehnungen schon **vor** dem Stellen einer neuen Anfrage anzeigen kann.
+- Listen und Einzelabruf liefern neben `previousDenials` auch `canDecide` und `canWithdraw`, damit die PWA die Buttons nicht selbst herleiten muss.
+- Notifications tragen in `data`: `ticket`, `transferRequestId` (String) und `kind` (`transfer:requested|approved|denied|reminder`), bei Ablehnung zusätzlich `comment`.
+- Socket: `$trudesk:client:ticket:transfer:update` geht an die Räume von Quell- und Zielgruppe (nur Ids und Status), für Badge und Listen. trudesk-Web bekommt bei abgelehntem Wechsel `$trudesk:tickets:group:set:error` und zeigt eine Snackbar.
+- Approver der Zielgruppe sehen das Ticket selbst weiterhin nur, wenn sie die Quellgruppe sehen dürfen (Jugend/Stab-Grenze bleibt). Auf dem Board stehen Nr., Betreff, Gruppen, Anfragender und Begründung.

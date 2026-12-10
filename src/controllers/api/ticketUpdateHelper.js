@@ -29,14 +29,27 @@ const departmentSchema = require('../../models/department')
  * Moving the ticket into a group the user cannot see throws an error with
  * `statusCode = 403`, which callers map to a 403 response.
  *
+ * Moving into a group the user is not a direct member of (and the user is
+ * not an admin) does NOT move the ticket: it files a GroupTransferRequest
+ * instead (#group-transfer-approval). That needs `reqTicket.groupTransferReason`
+ * (400 otherwise) and fails with 409 while another request is pending. All
+ * other fields of the payload are still applied.
+ *
  * @param {Object} ticket Mongoose ticket document to mutate
  * @param {Object} reqTicket Request payload with the fields to update
  * @param {Object} user Account performing this action (history owner; role
  *                      must be populated for the group access check)
+ * @returns {Promise<{ticket: Object, transferRequest: (Object|null)}>}
  */
 async function applyTicketUpdate (ticket, reqTicket, user) {
   const userId = user._id
+  const groupTransfer = require('../../helpers/groupTransfer')
+  let transferTarget = null
+  let movedDirectly = false
+  let statusChanged = false
   if (reqTicket.status !== undefined) {
+    const previousStatusId = ticket.status ? (ticket.status._id || ticket.status).toString() : null
+    statusChanged = previousStatusId !== (reqTicket.status._id || reqTicket.status).toString()
     ticket.status = reqTicket.status
   }
 
@@ -69,10 +82,24 @@ async function applyTicketUpdate (ticket, reqTicket, user) {
         err.statusCode = 403
         throw err
       }
+
+      // #group-transfer-approval: only admins and direct members of the
+      // target group move directly; everyone else files a request that the
+      // target group approves. The ticket stays where it is meanwhile.
+      // Validated here (400/409) but only filed once every other field
+      // has been applied without error, see the end of this function.
+      if (!(await groupTransfer.canUseGroupDirectly(user, requestedGroupId))) {
+        await groupTransfer.assertCanRequest(ticket, reqTicket.groupTransferReason)
+        transferTarget = requestedGroupId
+      } else {
+        movedDirectly = true
+      }
     }
 
-    ticket.group = reqTicket.group._id || reqTicket.group
-    await ticket.populate('group')
+    if (!transferTarget) {
+      ticket.group = reqTicket.group._id || reqTicket.group
+      await ticket.populate('group')
+    }
   }
 
   if (reqTicket.priority !== undefined) {
@@ -165,7 +192,21 @@ async function applyTicketUpdate (ticket, reqTicket, user) {
     }
   }
 
-  return ticket
+  let transferRequest = null
+  if (transferTarget) {
+    transferRequest = await groupTransfer.createRequest(ticket, transferTarget, user, reqTicket.groupTransferReason)
+  } else if (movedDirectly) {
+    // A direct move settles any request that was still pending.
+    const suffix = groupTransfer.isAdminUser(user) ? 'durch Admin-Änderung erledigt' : 'durch direkte Gruppenänderung erledigt'
+    await groupTransfer.withdrawPendingForTicket(ticket, userId, suffix)
+  }
+
+  // Closing the ticket withdraws a pending transfer request.
+  if (statusChanged) {
+    await groupTransfer.withdrawIfResolved(ticket, userId, reqTicket.status)
+  }
+
+  return { ticket, transferRequest }
 }
 
 module.exports = { applyTicketUpdate }
