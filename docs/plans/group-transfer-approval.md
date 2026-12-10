@@ -155,7 +155,7 @@ Ein täglicher Job im vorhandenen Task-Runner: Offene Anfragen mit `createdAt` �
 - [x] 4. Endpunkte approve/deny/withdraw/list/count (`src/controllers/api/v2/groupTransfers.js`)
 - [x] 5. Notifications + Erinnerungsjob (`taskRunner.remindPendingTransfers`, täglich 07:40)
 - [x] 6. Tests (`test/api/groupTransferApproval.js`), Lint, CHANGELOG, Swagger (`src/swagger-docs/groupTransfers.yaml`)
-- [ ] 7. Danach die PWA umsetzen (siehe Gegenstück)
+- [x] 7. Danach die PWA umsetzen (siehe Gegenstück)
 
 ## Offene Punkte
 
