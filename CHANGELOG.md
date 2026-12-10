@@ -1,3 +1,11 @@
+## Unreleased
+
+### Features
+
+* **tickets:** Freigabe für Gruppenwechsel (Approval Board). Wer kein Admin und kein direktes Mitglied der Zielgruppe ist, verschiebt ein Ticket nicht mehr direkt: `PUT /api/v1|v2/tickets/:id` mit `group` + Pflichtfeld `groupTransferReason` legt eine Übertragungsanfrage an und antwortet mit `202` (`400` ohne Begründung, `409` wenn schon eine offen ist). Agents/Admins der Zielgruppe (sonst alle Admins) entscheiden über `/api/v2/transfer-requests` (`approve` mit optionalem neuen Bearbeiter, `deny` mit Pflichtkommentar als interne Notiz, `withdraw` durch den Anfragenden). Schließen oder Löschen des Tickets erledigt eine offene Anfrage; nach 14 Tagen ohne Entscheidung werden die Approver erinnert (danach alle 14 Tage).
+* **tickets:** Tickets können von Nicht-Admins nur noch in eigenen Gruppen (direkte Mitgliedschaft inkl. eigener privater Gruppe) erstellt werden; `GET /api/v2/groups?createable=true` liefert genau diese Gruppen.
+* **tickets:** Die trudesk-Weboberfläche lehnt den Wechsel in eine fremde Gruppe mit einem Hinweis ab (kein Begründungsfeld, Anfragen nur über die THW Ticket App).
+
 ## [1.2.10](https://github.com/polonel/trudesk/compare/v1.2.9...v1.2.10) (2023-11-01)
 
 

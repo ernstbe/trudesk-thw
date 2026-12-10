@@ -137,6 +137,17 @@ function broadcastToTicketGroup (ticket, event, data) {
     broadcastToTicketGroup(ticket, '$trudesk:client:ticket:updated', { ticket })
   })
 
+  // #group-transfer-approval: badge/list refresh for approvers (target group
+  // room) and the requesting side (source group room). Carries only ids and
+  // the status, never ticket content beyond uid/subject.
+  emitter.on('ticket:transfer:changed', function (data) {
+    if (!data) return
+    const rooms = [data.toGroup, data.fromGroup].filter(Boolean).map(g => groupRoom(g))
+    ;[...new Set(rooms)].forEach(room => {
+      utils.sendToAllClientsInRoom(io, room, socketEvents.TICKETS_TRANSFER_UPDATE, data)
+    })
+  })
+
   emitter.on('ticket:deleted', function (oId) {
     io.sockets.emit('ticket:delete', oId)
     io.sockets.emit('$trudesk:client:ticket:deleted', oId)

@@ -114,6 +114,9 @@ paths:
                   type: string
                 group:
                   type: string
+                groupTransferReason:
+                  type: string
+                  description: Required when moving into a group the caller is not a member of (non-admins). Files a transfer request instead of moving.
                 type:
                   type: string
                 tags:
@@ -123,6 +126,14 @@ paths:
       responses:
         200:
           description: Ticket updated
+        202:
+          description: 'Group move filed as transfer request: { success, ticket, transferRequest }'
+        400:
+          description: Invalid data, or groupTransferReason missing for a foreign-group move
+        403:
+          description: Target group not visible to the caller
+        409:
+          description: A transfer request for this ticket is already pending
     delete:
       tags: [Tickets]
       summary: Delete a ticket

@@ -1,0 +1,131 @@
+paths:
+  /api/v2/transfer-requests:
+    get:
+      tags: [Group Transfers]
+      summary: List group transfer requests
+      description: >
+        incoming = requests the caller may decide on (agent/admin member of the
+        target group; admins also for groups without such a member),
+        outgoing = the caller's own requests. Every entry carries
+        previousDenials, canDecide and canWithdraw.
+      parameters:
+        - in: query
+          name: box
+          schema: { type: string, enum: [incoming, outgoing], default: incoming }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, approved, denied, withdrawn] }
+        - in: query
+          name: page
+          schema: { type: integer, default: 0 }
+        - in: query
+          name: limit
+          schema: { type: integer, default: 50, maximum: 200 }
+      responses:
+        200:
+          description: '{ transferRequests, count, page, limit }'
+        400:
+          description: Invalid status
+  /api/v2/transfer-requests/count:
+    get:
+      tags: [Group Transfers]
+      summary: Number of pending incoming requests (badge)
+      responses:
+        200:
+          description: '{ count }'
+  /api/v2/tickets/{uid}/transfer-request:
+    get:
+      tags: [Group Transfers]
+      summary: The ticket's pending transfer request
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: integer }
+      responses:
+        200:
+          description: '{ transferRequest }'
+        403:
+          description: Ticket group not visible
+        404:
+          description: No pending request
+  /api/v2/tickets/{uid}/transfer-requests:
+    get:
+      tags: [Group Transfers]
+      summary: All transfer requests of a ticket (newest first)
+      parameters:
+        - in: path
+          name: uid
+          required: true
+          schema: { type: integer }
+      responses:
+        200:
+          description: '{ transferRequests }'
+  /api/v2/transfer-requests/{id}/approve:
+    post:
+      tags: [Group Transfers]
+      summary: Approve — moves the ticket into the target group
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                assigneeId:
+                  type: string
+                  description: Optional new assignee; must be able to see the target group. Without it an assignee who cannot see the target group is cleared.
+      responses:
+        200:
+          description: '{ transferRequest, ticket }'
+        403:
+          description: Not an approver, or assignee without access to the target group
+        409:
+          description: Already decided
+  /api/v2/transfer-requests/{id}/deny:
+    post:
+      tags: [Group Transfers]
+      summary: Deny — reason is stored as internal note and sent to the requester
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comment]
+              properties:
+                comment: { type: string }
+      responses:
+        200:
+          description: '{ transferRequest }'
+        400:
+          description: Comment missing
+        403:
+          description: Not an approver
+        409:
+          description: Already decided
+  /api/v2/transfer-requests/{id}/withdraw:
+    post:
+      tags: [Group Transfers]
+      summary: Withdraw an own pending request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        200:
+          description: '{ transferRequest }'
+        403:
+          description: Not the requester
+        409:
+          description: Already decided

@@ -100,6 +100,16 @@ module.exports = function (middleware, router, controllers) {
   router.post('/api/v2/tickets/:uid/links', apiv2Auth, canUser('tickets:update'), apiv2.tickets.links.add)
   router.delete('/api/v2/tickets/:uid/links/:targetUid', apiv2Auth, canUser('tickets:update'), apiv2.tickets.links.remove)
   router.delete('/api/v2/tickets/:uid', apiv2Auth, canUser('tickets:delete'), apiv2.tickets.delete)
+
+  // Group transfer approval (#group-transfer-approval). Requests are filed by
+  // PUT /tickets/:uid (202); approver/requester checks live in the handlers.
+  router.get('/api/v2/tickets/:uid/transfer-request', apiv2Auth, canUser('tickets:view'), apiv2.groupTransfers.forTicket)
+  router.get('/api/v2/tickets/:uid/transfer-requests', apiv2Auth, canUser('tickets:view'), apiv2.groupTransfers.historyForTicket)
+  router.get('/api/v2/transfer-requests', apiv2Auth, apiv2.groupTransfers.list)
+  router.get('/api/v2/transfer-requests/count', apiv2Auth, apiv2.groupTransfers.count)
+  router.post('/api/v2/transfer-requests/:id/approve', apiv2Auth, apiv2.groupTransfers.approve)
+  router.post('/api/v2/transfer-requests/:id/deny', apiv2Auth, apiv2.groupTransfers.deny)
+  router.post('/api/v2/transfer-requests/:id/withdraw', apiv2Auth, apiv2.groupTransfers.withdraw)
   router.delete('/api/v2/tickets/deleted/:id', apiv2Auth, isAdmin, apiv2.tickets.permDelete)
 
   // Users / notifications (v2)

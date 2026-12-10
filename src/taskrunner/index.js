@@ -37,6 +37,14 @@ taskRunner.init = function (callback) {
 
   winston.debug('TaskRunner: Access-token purge cron scheduled (Sun 03:15)')
 
+  // #group-transfer-approval: remind approvers of requests pending > 14 days
+  // (then every 14 days). Daily at 07:40.
+  cron.schedule('40 7 * * *', function () {
+    taskRunner.remindPendingTransfers()
+  })
+
+  winston.debug('TaskRunner: Group transfer reminder cron scheduled (daily 07:40)')
+
   return callback()
 }
 
@@ -49,6 +57,16 @@ taskRunner.purgeExpiredAccessTokens = async function () {
     return result
   } catch (err) {
     winston.warn('TaskRunner: Failed to purge expired access tokens — ' + err.message)
+  }
+}
+
+taskRunner.remindPendingTransfers = async function (now) {
+  try {
+    const reminded = await require('../helpers/groupTransfer').sendReminders(now)
+    if (reminded > 0) winston.info('TaskRunner: Sent ' + reminded + ' group transfer reminder(s)')
+    return reminded
+  } catch (err) {
+    winston.warn('TaskRunner: Failed to send group transfer reminders — ' + err.message)
   }
 }
 

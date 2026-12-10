@@ -26,6 +26,7 @@ import {
   TICKETS_UPDATE,
   TICKETS_UI_GROUP_UPDATE,
   TICKETS_GROUP_SET,
+  TICKETS_GROUP_SET_ERROR,
   TICKETS_UI_TYPE_UPDATE,
   TICKETS_TYPE_SET,
   TICKETS_UI_PRIORITY_UPDATE,
@@ -151,6 +152,16 @@ function SingleTicketContainer (props) {
     }
   }, [])
 
+  // #group-transfer-approval: moves into a foreign group are refused by the
+  // server (no reason field here). The select is controlled by ticket.group,
+  // so it snaps back on its own; just tell the user why.
+  const onTicketGroupSetError = useCallback(data => {
+    if (ticketRef.current && data && ticketRef.current._id === data.ticketId) {
+      helpers.UI.showSnackbar(data.message, true)
+      setTicket(prev => ({ ...prev }))
+    }
+  }, [])
+
   const onUpdateTicketDueDate = useCallback(data => {
     if (ticketRef.current && ticketRef.current._id === data._id) {
       setTicket(prev => ({ ...prev, dueDate: data.dueDate }))
@@ -170,6 +181,7 @@ function SingleTicketContainer (props) {
     socket.on(TICKETS_UI_TYPE_UPDATE, onUpdateTicketType)
     socket.on(TICKETS_UI_PRIORITY_UPDATE, onUpdateTicketPriority)
     socket.on(TICKETS_UI_GROUP_UPDATE, onUpdateTicketGroup)
+    socket.on(TICKETS_GROUP_SET_ERROR, onTicketGroupSetError)
     socket.on(TICKETS_UI_DUEDATE_UPDATE, onUpdateTicketDueDate)
     socket.on(TICKETS_UI_TAGS_UPDATE, onUpdateTicketTags)
 
@@ -184,6 +196,7 @@ function SingleTicketContainer (props) {
       socket.off(TICKETS_UI_TYPE_UPDATE, onUpdateTicketType)
       socket.off(TICKETS_UI_PRIORITY_UPDATE, onUpdateTicketPriority)
       socket.off(TICKETS_UI_GROUP_UPDATE, onUpdateTicketGroup)
+      socket.off(TICKETS_GROUP_SET_ERROR, onTicketGroupSetError)
       socket.off(TICKETS_UI_DUEDATE_UPDATE, onUpdateTicketDueDate)
       socket.off(TICKETS_UI_TAGS_UPDATE, onUpdateTicketTags)
 

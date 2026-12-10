@@ -22,6 +22,7 @@ const prioritySchema = require('../models/ticketpriority')
 const userSchema = require('../models/user')
 const roleSchema = require('../models/role')
 const permissions = require('../permissions')
+const groupTransfer = require('../helpers/groupTransfer')
 const xss = require('xss')
 
 const events = {}
@@ -84,6 +85,8 @@ events.onUpdateTicketStatus = socket => {
     try {
       let ticket = await ticketSchema.getTicketById(ticketId)
       ticket = await ticket.setStatus(ownerId, status)
+      // Closing withdraws a pending group transfer request.
+      await groupTransfer.withdrawIfResolved(ticket, ownerId, status)
       ticket = await ticket.save()
       ticket = await ticket.populate('status')
 
@@ -250,6 +253,27 @@ events.onSetTicketGroup = function (socket) {
     try {
       const ticket = await ticketSchema.getTicketById(ticketId)
       const oldGroupId = ticket.group
+
+      // #group-transfer-approval: the trudesk web UI has no reason field, so
+      // a move into a foreign group (no admin, no direct membership) is
+      // refused here instead of filing a request. The PWA handles those.
+      let user = socket.request.user
+      if (user && (!user.role || typeof user.role.isAdmin === 'undefined') && typeof user.populate === 'function') {
+        user = await user.populate('role')
+      }
+      if (oldGroupId && groupTransfer.idOf(oldGroupId) !== groupTransfer.idOf(groupId)) {
+        if (!(await groupTransfer.canUseGroupDirectly(user, groupId))) {
+          utils.sendToSelf(socket, socketEvents.TICKETS_GROUP_SET_ERROR, {
+            ticketId: ticket._id,
+            group: oldGroupId,
+            message: 'Wechsel in eine fremde Gruppe nur über die THW Ticket App mit Begründung.'
+          })
+          return
+        }
+        const suffix = groupTransfer.isAdminUser(user) ? 'durch Admin-Änderung erledigt' : 'durch direkte Gruppenänderung erledigt'
+        await groupTransfer.withdrawPendingForTicket(ticket, ownerId, suffix)
+      }
+
       const t = await ticket.setTicketGroup(ownerId, groupId)
       const tt = await t.save()
       await ticketSchema.populate(tt, 'group')
