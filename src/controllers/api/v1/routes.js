@@ -159,7 +159,6 @@ module.exports = function (middleware, router, controllers) {
   const checkOrigin = middleware.checkOrigin
 
   router.post('/api/v1/public/users/checkemail', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiCtrl.users.checkEmail)
-  router.post('/api/v1/public/tickets/create', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiCtrl.tickets.createPublicTicket)
   router.post('/api/v1/public/account/create', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiCtrl.users.createPublicAccount)
 
   // Groups

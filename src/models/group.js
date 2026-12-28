@@ -45,7 +45,7 @@ const groupSchema = mongoose.Schema({
   // per user for tickets only they can see — excluded from every "list all
   // groups" static below so it never surfaces in another user's dropdown
   // or admin group list. Not to be confused with the OTHER existing
-  // per-user group convention: createPublicAccount/pubNewIssue auto-create
+  // per-user group convention: createPublicAccount auto-creates
   // a `{ name: email, public: true }` group for self-registered users —
   // that one is deliberately visible to staff, the opposite direction.
   private: { type: Boolean, default: false }

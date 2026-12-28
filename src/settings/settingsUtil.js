@@ -115,7 +115,6 @@ util.getSettings = async callback => {
         s.tpsApiKey = parseSetting(settings, 'tps:apikey', '')
 
         s.allowAgentUserTickets = parseSetting(settings, 'allowAgentUserTickets:enable', false)
-        s.allowPublicTickets = parseSetting(settings, 'allowPublicTickets:enable', false)
         s.allowUserRegistration = parseSetting(settings, 'allowUserRegistration:enable', false)
         s.playNewTicketSound = parseSetting(settings, 'playNewTicketSound:enable', true)
 

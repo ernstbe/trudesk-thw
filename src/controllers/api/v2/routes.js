@@ -237,7 +237,6 @@ module.exports = function (middleware, router, controllers) {
   const checkOrigin = middleware.checkOrigin
   router.post('/api/v2/public/users/checkemail', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiv1.users.checkEmail)
   router.post('/api/v2/public/account/create', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiv1.users.createPublicAccount)
-  router.post('/api/v2/public/tickets/create', rateLimits.publicRegister, checkCaptcha, checkOrigin, apiv1.tickets.createPublicTicket)
 
   // Invitation + password-reset links (#invite). Unauthenticated by
   // design (the link token is the credential), so IP rate limited.

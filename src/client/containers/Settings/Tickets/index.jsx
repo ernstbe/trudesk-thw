@@ -67,7 +67,6 @@ function toggleEditTag (e) {
 
 const TicketsSettings = ({
   active,
-  viewdata,
   settings,
   tagsSettings,
   updateSetting,
@@ -137,18 +136,6 @@ const TicketsSettings = ({
   const onDefaultTicketStatusChange = useCallback(
     e => {
       updateSetting({ name: 'ticket:status:default', value: e.target.value, stateName: 'defaultTicketStatus' })
-    },
-    [updateSetting]
-  )
-
-  const onAllowPublicTicketsChange = useCallback(
-    e => {
-      updateSetting({
-        name: 'allowPublicTickets:enable',
-        value: e.target.checked,
-        stateName: 'allowPublicTickets',
-        noSnackbar: true
-      })
     },
     [updateSetting]
   )
@@ -288,25 +275,6 @@ const TicketsSettings = ({
             }}
             width='50%'
             showTextbox={false}
-          />
-        }
-      />
-      <SettingItem
-        title={t('settings.allowPublicTickets')}
-        subtitle={
-          <div>
-            {t('settings.allowPublicTicketsHint')} (
-            <a href={viewdata.get('hosturl') + '/newissue'}>{viewdata.get('hosturl') + '/newissue'}</a>)
-          </div>
-        }
-        component={
-          <EnableSwitch
-            stateName='allowPublicTickets'
-            label={t('settings.enable')}
-            checked={getSetting('allowPublicTickets')}
-            onChange={e => {
-              onAllowPublicTicketsChange(e)
-            }}
           />
         }
       />
@@ -601,7 +569,6 @@ const TicketsSettings = ({
 
 TicketsSettings.propTypes = {
   active: PropTypes.bool.isRequired,
-  viewdata: PropTypes.object.isRequired,
   settings: PropTypes.object.isRequired,
   tagsSettings: PropTypes.object.isRequired,
   updateSetting: PropTypes.func.isRequired,
@@ -613,7 +580,6 @@ TicketsSettings.propTypes = {
 }
 
 const mapStateToProps = state => ({
-  viewdata: state.common.viewdata,
   settings: state.settings.settings,
   tagsSettings: state.tagsSettings
 })
