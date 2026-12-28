@@ -30,7 +30,6 @@
     "busboy": "1.6.0",
     "chance": "1.1.13",
     "check-password-strength": "3.0.0",
-    "cheerio": "1.2.0",
     "clsx": "2.1.1",
     "connect-flash": "0.1.1",
     "connect-mongo": "6.0.0",
@@ -41,14 +40,12 @@
     "csv": "6.6.4",
     "dayjs": "1.11.23",
     "debug": "4.4.3",
-    "email-templates": "13.0.1",
     "express": "5.3.0",
     "express-hbs": "2.5.1",
     "express-session": "1.19.0",
     "express-static-gzip": "3.0.2",
     "fs-extra": "11.4.1",
     "handlebars": "4.7.10",
-    "html-to-text": "10.0.1",
     "http-errors": "~2.0.1",
     "i18next": "26.7.2",
     "i18next-browser-languagedetector": "8.3.0",
@@ -57,7 +54,7 @@
     "js-string-escape": "1.0.1",
     "jsonwebtoken": "9.0.3",
     "lodash": "4.18.1",
-    "mailparser": "3.14.3",
+    "mailparser": "3.15.11",
     "marked": "18.2.0",
     "mongodb-memory-server": "12.1.0",
     "mongoose": "9.13.6",
@@ -68,6 +65,7 @@
     "node-cache": "5.1.2",
     "node-cron": "^4.6.0",
     "nodemailer": "10.5.0",
+    "parse5": "8.1.1",
     "passport": "0.7.0",
     "passport-jwt": "4.0.1",
     "passport-local": "1.0.0",
@@ -166,14 +164,10 @@
   },
   "overrides": {
     "serialize-javascript": ">=7.0.4",
-    "nodemailer": "$nodemailer",
     "imap": {
       "utf7": {
         "semver": ">=7.0.0"
       }
-    },
-    "preview-email": {
-      "uuid": ">=11.1.0"
     },
     "istanbul-lib-processinfo": {
       "uuid": ">=11.1.0"
@@ -181,7 +175,6 @@
     "minimatch": ">=11.0.1",
     "websocket-driver": "0.8.3",
     "fast-uri": "3.1.9",
-    "linkify-it": "5.0.2",
     "ws": "8.23.0",
     "js-yaml": "4.3.2",
     "grunt": {
@@ -203,20 +196,10 @@
     "brace-expansion": "5.0.13",
     "postcss": "8.5.33",
     "@opentelemetry/core": "2.12.1",
-    "email-templates": {
-      "juice": {
-        "cheerio": {
-          "undici": "6.29.1"
-        }
-      }
-    },
     "globule": {
       "minimatch": "3.1.5",
       "brace-expansion": "1.1.22"
     },
-    "parse5": "8.1.1",
-    "parse5-htmlparser2-tree-adapter": "8.0.2",
-    "parse5-parser-stream": "8.1.1",
     "js-beautify": {
       "glob": "14.0.6"
     },

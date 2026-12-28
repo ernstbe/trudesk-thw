@@ -16,7 +16,7 @@ const async = require('async')
 const Imap = require('imap')
 const winston = require('../logger')
 const simpleParser = require('mailparser').simpleParser
-const cheerio = require('cheerio')
+const parse5 = require('parse5')
 
 const emitter = require('../emitter')
 const userSchema = require('../models/user')
@@ -25,7 +25,15 @@ const ticketTypeSchema = require('../models/tickettype')
 const statusSchema = require('../models').Status
 const Ticket = require('../models/ticket')
 
+/** Inner HTML of the <body>; the parser always creates one, like a browser. */
+function bodyHtml (html) {
+  const root = parse5.parse(html || '').childNodes.find(n => n.nodeName === 'html')
+  const body = root.childNodes.find(n => n.nodeName === 'body')
+  return body ? parse5.serialize(body) : html || ''
+}
+
 const mailCheck = {}
+mailCheck.bodyHtml = bodyHtml
 mailCheck.inbox = []
 
 mailCheck.init = function (settings) {
@@ -192,9 +200,7 @@ function bindImapReady () {
                           }
 
                           if (mail.textAsHtml === undefined) {
-                            const $ = cheerio.load(mail.html)
-                            const $body = $('body')
-                            message.body = $body.length > 0 ? $body.html() : mail.html
+                            message.body = bodyHtml(mail.html)
                           } else {
                             message.body = mail.textAsHtml
                           }

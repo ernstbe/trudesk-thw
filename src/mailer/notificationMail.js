@@ -8,7 +8,6 @@
  * and subject, never comment text, plus a link into the PWA.
  */
 
-const path = require('path')
 const winston = require('../logger')
 
 const MAIL_TIMEOUT_MS = 15 * 1000
@@ -83,15 +82,13 @@ async function sendForNotification (notification) {
 
     const mailer = require('./index')
     const { pwaBaseUrl } = require('../helpers/accountTokens')
-    const Email = require('email-templates')
+    const renderTemplate = require('./renderTemplate')
 
     const ticket = notification.data.ticket
     const subject = oneLine(ticket.subject, MAX_SUBJECT_LENGTH)
     const base = await pwaBaseUrl()
 
-    const html = await new Email({
-      views: { root: path.resolve(__dirname, 'templates'), options: { extension: 'handlebars' } }
-    }).render('ticket-notification', {
+    const html = await renderTemplate('ticket-notification', {
       fullname: user.fullname,
       headline: kind.headline,
       intro: kind.intro,

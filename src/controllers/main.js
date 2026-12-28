@@ -228,17 +228,7 @@ mainController.forgotL2Auth = async function (req, res) {
     let savedUser = await user.save()
 
     const mailer = require('../mailer')
-    const Email = require('email-templates')
-    const templateDir = path.resolve(__dirname, '..', 'mailer', 'templates')
-
-    const emailRenderer = new Email({
-      views: {
-        root: templateDir,
-        options: {
-          extension: 'handlebars'
-        }
-      }
-    })
+    const renderTemplate = require('../mailer/renderTemplate')
 
     savedUser = savedUser.toJSON()
 
@@ -247,7 +237,7 @@ mainController.forgotL2Auth = async function (req, res) {
       user: savedUser
     }
 
-    const html = await emailRenderer.render('l2auth-reset', renderData)
+    const html = await renderTemplate('l2auth-reset', renderData)
     const mailOptions = {
       to: savedUser.email,
       subject: require('../i18n').t('accountRecovery', { siteTitle: 'Trudesk' }),
@@ -313,21 +303,11 @@ mainController.resetl2auth = async function (req, res) {
 
       // Send mail
       const mailer = require('../mailer')
-      const Email = require('email-templates')
-      const templateDir = path.resolve(__dirname, '..', 'mailer', 'templates')
-
-      const emailRenderer = new Email({
-        views: {
-          root: templateDir,
-          options: {
-            extension: 'handlebars'
-          }
-        }
-      })
+      const renderTemplate = require('../mailer/renderTemplate')
 
       updated = updated.toJSON()
 
-      const html = await emailRenderer.render('l2auth-cleared', user)
+      const html = await renderTemplate('l2auth-cleared', { user: updated })
       const mailOptions = {
         to: updated.email,
         subject: require('../i18n').t('twoFactorRemoved', { siteTitle: 'Trudesk' }),
