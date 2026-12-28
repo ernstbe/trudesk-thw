@@ -14,6 +14,7 @@
 
 const crypto = require('crypto')
 const winston = require('../../../logger')
+const accountGuard = require('../../../helpers/accountGuard')
 const Chance = require('chance')
 const accountTokens = require('../../../helpers/accountTokens')
 const apiUtil = require('../apiUtils')
@@ -342,7 +343,7 @@ accountsApi.create = async function (req, res) {
       password: sendInvite ? crypto.randomBytes(48).toString('base64') : postData.password,
       fullname: postData.fullname,
       title: postData.title,
-      role: postData.role,
+      role: await accountGuard.roleForNewAccount(req.user, postData.role),
       accessToken: chance.hash()
     })
     if (sendInvite) invite = await accountTokens.issueInvite(user)
@@ -415,6 +416,8 @@ accountsApi.resendInvite = async function (req, res) {
   try {
     const user = await User.findOne({ username: String(req.params.username).toLowerCase(), deleted: false })
     if (!user) return apiUtil.sendApiError(res, 404, 'Invalid Account')
+    const refusal = accountGuard.refuseChange(req.user, user)
+    if (refusal) return apiUtil.sendApiError(res, 403, refusal)
     if (!user.invitePending) return apiUtil.sendApiError(res, 400, 'Account has already accepted its invitation')
 
     const invite = await accountTokens.issueInvite(user)
@@ -545,6 +548,9 @@ accountsApi.update = async function (req, res) {
     // USER
     let user = await User.getByUsername(username)
     if (!user) throw new Error('Invalid User')
+
+    const refusal = accountGuard.refuseChange(req.user, user, postData.role)
+    if (refusal) return apiUtil.sendApiError(res, 403, refusal)
 
     postData._id = user._id.toString()
     if (

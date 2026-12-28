@@ -47,6 +47,9 @@ function CreateAccountModal (props) {
   const groupSelectRef = useRef(null)
   const teamSelectRef = useRef(null)
   const roleSelectErrorMessageRef = useRef(null)
+
+  // The server gives accounts created by anyone else the default user role.
+  const canAssignRoles = helpers.canUser('admin:*')
   const groupSelectErrorMessageRef = useRef(null)
 
   useEffect(() => {
@@ -101,10 +104,12 @@ function CreateAccountModal (props) {
 
     if (!$form.isValid(null, null, false)) isValid = false
 
-    if (!selectedRoleRef.current || selectedRoleRef.current.length < 1) {
-      roleSelectErrorMessageRef.current.classList.remove('hide')
-      if (isValid) isValid = false
-    } else roleSelectErrorMessageRef.current.classList.add('hide')
+    if (canAssignRoles) {
+      if (!selectedRoleRef.current || selectedRoleRef.current.length < 1) {
+        roleSelectErrorMessageRef.current.classList.remove('hide')
+        if (isValid) isValid = false
+      } else roleSelectErrorMessageRef.current.classList.add('hide')
+    }
 
     const selectedGroups = groupSelectRef.current ? groupSelectRef.current.getSelected() : undefined
     if (selectedGroups) {
@@ -123,7 +128,7 @@ function CreateAccountModal (props) {
       email,
       groups: groupSelectRef.current ? groupSelectRef.current.getSelected() : undefined,
       teams: teamSelectRef.current ? teamSelectRef.current.getSelected() : undefined,
-      role: selectedRoleRef.current,
+      role: canAssignRoles ? selectedRoleRef.current : undefined,
       sendInvite,
       password: !sendInvite && password.length > 3 ? password : undefined,
       passwordConfirm: !sendInvite && passwordConfirm.length > 3 ? passwordConfirm : undefined
@@ -253,22 +258,24 @@ function CreateAccountModal (props) {
               data-validation='email'
             />
           </div>
-          <div className='uk-margin-medium-bottom'>
-            <label className='uk-form-label'>{t('modals.createAccount.role')}</label>
-            <SingleSelect
-              items={roles}
-              width='100'
-              showTextbox={false}
-              onSelectChange={e => onRoleSelectChange(e)}
-            />
-            <span
-              className='hide help-block'
-              style={{ display: 'inline-block', marginTop: '10px', fontWeight: 'bold', color: '#d85030' }}
-              ref={r => (roleSelectErrorMessageRef.current = r)}
-            >
-              {t('modals.createAccount.selectRole')}
-            </span>
-          </div>
+          {canAssignRoles && (
+            <div className='uk-margin-medium-bottom'>
+              <label className='uk-form-label'>{t('modals.createAccount.role')}</label>
+              <SingleSelect
+                items={roles}
+                width='100'
+                showTextbox={false}
+                onSelectChange={e => onRoleSelectChange(e)}
+              />
+              <span
+                className='hide help-block'
+                style={{ display: 'inline-block', marginTop: '10px', fontWeight: 'bold', color: '#d85030' }}
+                ref={r => (roleSelectErrorMessageRef.current = r)}
+              >
+                {t('modals.createAccount.selectRole')}
+              </span>
+            </div>
+          )}
           {!isAgentRole && (
             <div>
               <div className='uk-margin-medium-bottom'>
