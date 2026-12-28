@@ -53,11 +53,11 @@ npm run format
 
 ### Client (React Islands Architecture)
 
-React components mount into server-rendered Handlebars pages via container divs with specific IDs (e.g., `dashboard-container`, `tickets-container`, `single-ticket-container`).
+React components mount into server-rendered Handlebars pages via container divs with specific IDs (e.g., `groups-container`, `accounts-container`, `settings-container`).
 
 - **Renderer:** `src/client/renderer.jsx` — detects container divs, reads `data-*` attributes for initial state, mounts React trees with `createRoot()`. Each island is wrapped in a Redux Provider.
 - **Store:** `src/client/app.jsx` — Redux store with `redux-saga` and `redux-saga-thunk` middleware.
-- **Reducers:** `src/client/reducers/` — `shared` (session, socket, online users), `common` (roles, view data), plus domain reducers for tickets, accounts, groups, teams, departments, messages, settings, dashboard, search, notices, and UI state (modal, sidebar).
+- **Reducers:** `src/client/reducers/` — `shared` (session, socket, online users), `common` (roles, view data), plus domain reducers for tickets, accounts, groups, teams, departments, settings, tags, and UI state (modal, sidebar).
 - **Sagas:** `src/client/sagas/` — async side effects per domain. Common saga handles socket init, session user loading, and initial data fetching.
 - **Actions:** `src/client/actions/` — Redux action creators.
 - **Socket client:** `src/client/lib/socket.js` — singleton hook pattern via `react-singleton-hook`.
