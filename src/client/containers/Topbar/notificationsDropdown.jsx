@@ -21,7 +21,6 @@ import PDropdown from 'components/PDropdown'
 
 import helpers from 'lib/helpers'
 import { NOTIFICATIONS_UPDATE, NOTIFICATIONS_MARK_READ, NOTIFICATIONS_CLEAR } from 'serverSocket/socketEventConsts'
-import 'history'
 
 function NotificationsDropdownPartial ({ socket, shortDateFormat, timezone, onViewAllNotificationsClick, ref }) {
   const [notifications, setNotifications] = useState([])
@@ -43,7 +42,8 @@ function NotificationsDropdownPartial ({ socket, shortDateFormat, timezone, onVi
 
     if (socket) socket.emit(NOTIFICATIONS_MARK_READ, notification._id)
 
-    History.pushState(null, null, `/tickets/${notification.data.ticket.uid}`)
+    // The server redirects this to the ticket in the PWA.
+    if (notification.data?.ticket?.uid) window.open(`/tickets/${notification.data.ticket.uid}`, '_blank', 'noopener')
   }, [socket])
 
   useEffect(() => {

@@ -21,8 +21,6 @@ const Controllers = {
   groups: require('./groups'),
   teams: require('./teams'),
   departments: require('./departments'),
-  reports: require('./reports'),
-  notices: require('./notices'),
   settings: require('./settings'),
   backuprestore: require('./backuprestore'),
   api: require('./api'),

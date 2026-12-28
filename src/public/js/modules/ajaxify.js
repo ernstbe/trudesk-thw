@@ -179,9 +179,6 @@ define('modules/ajaxify', ['jquery', 'lodash', 'modules/helpers', 'history'], fu
             // Manually Unload React components from renders (React 18 root API)
             const reactRoots = window.react.roots || {}
             const containerIds = [
-              'dashboard-container',
-              'tickets-container',
-              'single-ticket-container',
               'settings-container',
               'profile-container',
               'accounts-container',
@@ -189,9 +186,7 @@ define('modules/ajaxify', ['jquery', 'lodash', 'modules/helpers', 'history'], fu
               'groups-container',
               'teams-container',
               'departments-container',
-              'notices-container',
               'messages-container',
-              'reports-container',
               'about-container'
             ]
             containerIds.forEach(function (id) {

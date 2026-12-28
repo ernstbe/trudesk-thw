@@ -52,19 +52,8 @@ const Sidebar = ({ updateNavChange, activeItem, activeSubItem, sessionUser, noti
             a labelled section so the purpose is obvious at a glance. Tickets,
             Messages, Reports and Notices are intentionally absent — the trudesk
             web UI is the admin backoffice (see mainController.loginPost admin
-            gate); Helfer/Bearbeiter work tickets in the PWA. Page routes for the
-            hidden views still exist server-side, only the nav was trimmed.
+            gate); Helfer/Bearbeiter work tickets in the PWA.
           */}
-          {sessionUser && Helpers.canUser('agent:*', true) && (
-            <SidebarItem
-              text={t('nav.dashboard')}
-              icon='dashboard'
-              href='/dashboard'
-              class='navHome'
-              active={activeItem === 'dashboard'}
-            />
-          )}
-
           <NavSeparator label={t('nav.sectionUsers', 'Benutzer & Zugriff')} />
           {sessionUser && Helpers.canUser('accounts:view') && (
             <SidebarItem

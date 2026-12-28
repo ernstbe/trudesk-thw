@@ -62,7 +62,6 @@ if (document.getElementById('globals')) {
         <SingletonHooksContainer />
         <SessionLoader />
         <SocketGlobal />
-        {/* <HotKeysGlobal /> */}
 
         <BackupRestoreOverlay />
       </>
