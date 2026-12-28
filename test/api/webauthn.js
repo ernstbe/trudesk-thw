@@ -214,6 +214,92 @@ describe('api/v2/webauthn.js', function () {
       expect(user.webauthnChallenge).to.not.exist
     })
 
+    describe('session of a passkey sign-in', function () {
+      const entry = name => ({ token: 'passkey-' + name, deviceId: name, createdAt: new Date(), lastUsedAt: new Date() })
+      let before
+
+      // No legacy accessToken, like every account whose sign-ins were revoked.
+      beforeEach(async function () {
+        before = await userSchema.findOne({ username: 'trudesk' }).select('+accessToken +accessTokens').lean()
+        await userSchema.updateOne(
+          { username: 'trudesk' },
+          { $unset: { accessToken: 1 }, $set: { accessTokens: [entry('phone'), entry('laptop')] } }
+        )
+      })
+
+      afterEach(() => userSchema.updateOne(
+        { username: 'trudesk' },
+        { $set: { accessToken: before.accessToken, accessTokens: before.accessTokens || [] } }
+      ))
+
+      async function signIn (deviceId) {
+        await anon('post', '/api/v2/webauthn/auth/options').send({ username: 'trudesk' })
+        sinon.restore()
+        sinon.stub(simplewebauthn, 'verifyAuthenticationResponse').resolves({
+          verified: true,
+          authenticationInfo: { newCounter: 6 }
+        })
+        const res = await anon('post', '/api/v2/webauthn/auth/verify').send({
+          username: 'trudesk',
+          response: { id: 'cred-auth-1' },
+          deviceId
+        })
+        expect(res.status).to.equal(200)
+        return res.body
+      }
+
+      async function storedTokens () {
+        const user = await userSchema.findOne({ username: 'trudesk' }).select('+accessTokens')
+        return user.accessTokens.map(t => t.token)
+      }
+
+      const refresh = refreshToken => anon('post', '/api/v2/token').send({ refreshToken })
+      const claims = jwt => JSON.parse(Buffer.from(jwt.split('.')[1], 'base64url').toString())
+
+      it('gets its own device token and leaves other devices signed in', async function () {
+        const session = await signIn('tablet')
+        expect(session.accessToken).to.match(/^[0-9a-f]{40}$/)
+        expect(await storedTokens()).to.deep.equal(['passkey-phone', 'passkey-laptop', session.accessToken])
+
+        const res = await anon('get', '/api/v2/login').set('accesstoken', session.accessToken)
+        expect(res.status).to.equal(200)
+      })
+
+      it('replaces the previous token of the same device', async function () {
+        const session = await signIn('phone')
+        expect(await storedTokens()).to.deep.equal([session.accessToken, 'passkey-laptop'])
+      })
+
+      it('can be renewed again and again with the same refresh token', async function () {
+        const session = await signIn('tablet')
+        expect(session.refreshToken).to.equal(session.accessToken)
+        for (let i = 0; i < 2; i++) {
+          const res = await refresh(session.refreshToken)
+          expect(res.status).to.equal(200)
+          expect(res.body.refreshToken).to.equal(session.refreshToken)
+          const check = await anon('get', '/api/v2/login').set('Authorization', 'Bearer ' + res.body.token)
+          expect(check.status).to.equal(200)
+        }
+      })
+
+      it('puts no stored tokens or passkeys into the JWT', async function () {
+        const session = await signIn('tablet')
+        const renewed = (await refresh(session.refreshToken)).body.token
+        for (const jwt of [session.token, renewed]) {
+          expect(claims(jwt).sid).to.equal(session.accessToken)
+          expect(claims(jwt).user).to.not.have.any.keys('accessToken', 'accessTokens', 'webauthnCredentials', 'webauthnChallenge')
+        }
+      })
+
+      it('logout with the JWT ends only this session', async function () {
+        const session = await signIn('tablet')
+        const res = await anon('get', '/api/v1/logout').set('Authorization', 'Bearer ' + session.token)
+        expect(res.status).to.equal(200)
+        expect(await storedTokens()).to.deep.equal(['passkey-phone', 'passkey-laptop'])
+        expect((await refresh(session.refreshToken)).status).to.equal(401)
+      })
+    })
+
     it('authenticationVerify rejects when the credential belongs to a different username', async function () {
       await anon('post', '/api/v2/webauthn/auth/options').send({ username: 'trudesk' })
 

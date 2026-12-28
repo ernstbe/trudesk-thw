@@ -150,10 +150,15 @@ commonV1.logout = async function (req, res) {
   // pulled straight from the auth header rather than from the user
   // document (which is loaded without `accessTokens` for select-false
   // reasons unless the model getter loads it).
-  const currentToken = req.headers.accesstoken
+  // A JWT names it in its `sid` claim; req.user is then a plain object.
+  const currentToken = req.headers.accesstoken || user?._sessionToken
   try {
-    if (user && typeof user.removeAccessToken === 'function' && currentToken) {
-      await user.removeAccessToken(currentToken)
+    if (user && currentToken) {
+      const account =
+        typeof user.removeAccessToken === 'function'
+          ? user
+          : await require('../../../models/user').findById(user._id).select('+accessToken +accessTokens')
+      if (account) await account.removeAccessToken(currentToken)
     }
   } catch (e) {
     // Don't fail the logout response over a token-removal error;

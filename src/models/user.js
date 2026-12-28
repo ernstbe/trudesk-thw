@@ -15,6 +15,7 @@
 const mongoose = require('mongoose')
 const winston = require('winston')
 const bcrypt = require('bcrypt')
+const crypto = require('crypto')
 const Chance = require('chance')
 const utils = require('../helpers/utils')
 const escapeRegExp = require('../helpers/utils/escapeRegExp')
@@ -254,9 +255,7 @@ userSchema.pre('save', async function () {
 userSchema.methods.addAccessToken = async function (deviceId, userAgent) {
   const user = this
   const date = new Date()
-  const salt = user.username.toString() + date.toISOString() + (deviceId || '')
-  const chance = new Chance(salt)
-  const newToken = chance.hash()
+  const newToken = crypto.randomBytes(20).toString('hex')
 
   if (!Array.isArray(user.accessTokens)) user.accessTokens = []
 
@@ -615,7 +614,9 @@ userSchema.statics.getUserByWebauthnCredentialId = async function (credentialId)
   return this.model(COLLECTION)
     .findOne(
       { 'webauthnCredentials.credentialId': credentialId, deleted: false },
-      '+accessToken +webauthnCredentials +webauthnChallenge'
+      // accessTokens must be loaded: addAccessToken would otherwise start with
+      // an empty list and sign out every other device.
+      '+accessToken +accessTokens +webauthnCredentials +webauthnChallenge'
     )
     .exec()
 }

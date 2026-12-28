@@ -45,7 +45,8 @@ commonV2.token = async (req, res) => {
     const user = await User.getUserByAccessToken(refreshToken)
     if (!user) return apiUtils.sendApiError(res, 401)
 
-    const tokens = await apiUtils.generateJWTToken(user)
+    // The new JWT stays tied to the device whose token was sent.
+    const tokens = await apiUtils.generateJWTToken(user, refreshToken)
 
     return apiUtils.sendApiSuccess(res, { token: tokens.token, refreshToken: tokens.refreshToken })
   } catch (e) {

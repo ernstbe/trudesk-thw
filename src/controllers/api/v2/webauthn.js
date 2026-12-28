@@ -231,10 +231,15 @@ webauthnApi.authenticationVerify = async function (req, res) {
     stored.counter = verification.authenticationInfo.newCounter
     stored.lastUsedAt = new Date()
     user.webauthnChallenge = undefined
-    await user.save()
 
-    const tokens = await apiUtils.generateJWTToken(user)
-    return apiUtils.sendApiSuccess(res, { token: tokens.token, refreshToken: tokens.refreshToken })
+    // Same per-device token as the password login (v1/common.js); this also
+    // saves the changes above. `token`/`refreshToken` are for clients that
+    // work with the short-lived JWT instead.
+    const deviceId = typeof req.body.deviceId === 'string' ? req.body.deviceId : undefined
+    const accessToken = await user.addAccessToken(deviceId, req.headers['user-agent'])
+
+    const tokens = await apiUtils.generateJWTToken(user, accessToken)
+    return apiUtils.sendApiSuccess(res, { accessToken, token: tokens.token, refreshToken: tokens.refreshToken })
   } catch (e) {
     return apiUtils.sendApiError(res, 500, e.message)
   }
