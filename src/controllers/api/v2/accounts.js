@@ -15,6 +15,7 @@
 const crypto = require('crypto')
 const winston = require('../../../logger')
 const accountGuard = require('../../../helpers/accountGuard')
+const signOutDevices = require('../../../helpers/signOutDevices')
 const saveProfileImage = require('../../../helpers/profileImage')
 const Chance = require('chance')
 const accountTokens = require('../../../helpers/accountTokens')
@@ -696,8 +697,7 @@ accountsApi.update = async function (req, res) {
     }
 
     if (passwordUpdated) {
-      const Session = require('../../../models/session')
-      await Session.destroy(user._id)
+      await signOutDevices(user._id, req)
     }
 
     return apiUtil.sendApiSuccess(res, { user })
@@ -904,8 +904,7 @@ accountsApi.updatePassword = async (req, res) => {
 
     dbUser = await dbUser.save()
 
-    const Session = require('../../../models/session')
-    await Session.destroy(dbUser._id)
+    await signOutDevices(dbUser._id, req)
 
     return apiUtil.sendApiSuccess(res, {})
   } catch (err) {

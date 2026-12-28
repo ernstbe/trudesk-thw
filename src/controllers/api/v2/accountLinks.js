@@ -69,9 +69,7 @@ accountLinks.accept = async function (req, res) {
 
     if (isReset) {
       // Someone may have known the old password: sign out every device.
-      await user.removeAccessToken()
-      const Session = require('../../../models/session')
-      await Session.destroy(user._id)
+      await require('../../../helpers/signOutDevices')(user._id)
     }
 
     return apiUtils.sendApiSuccess(res, { username: user.username })

@@ -29,7 +29,7 @@ const SessionSchema = new mongoose.Schema(
 
 SessionSchema.statics.getAllSessionUsers = async function () {}
 
-SessionSchema.statics.destroyUserSession = async function (userId) {
+SessionSchema.statics.destroyUserSession = async function (userId, exceptSessionId) {
   return new Promise((resolve, reject) => {
     ;(async () => {
       try {
@@ -40,6 +40,7 @@ SessionSchema.statics.destroyUserSession = async function (userId) {
         if (userSessions) {
           for (const s of userSessions) {
             const id = s._id
+            if (exceptSessionId && id === exceptSessionId) continue
             const sessionObject = JSON.parse(s.session)
 
             if (
