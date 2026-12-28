@@ -285,7 +285,7 @@ function EditAccountModal ({ edit = false, ...restProps }) {
                 showTextbox={false}
                 defaultValue={user.role._id}
                 onSelectChange={e => onRoleSelectChange(e)}
-                disabled={!edit}
+                disabled={!edit || !helpers.canUser('admin:*')}
               />
             </div>
           )}

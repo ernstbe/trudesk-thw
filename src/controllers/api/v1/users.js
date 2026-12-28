@@ -13,6 +13,7 @@
  */
 
 const winston = require('../../../logger')
+const accountGuard = require('../../../helpers/accountGuard')
 const permissions = require('../../../permissions')
 const UserSchema = require('../../../models/user')
 const groupSchema = require('../../../models/group')
@@ -156,7 +157,7 @@ apiUsers.create = async function (req, res) {
       fullname: postData.aFullname,
       email: postData.aEmail,
       accessToken: chance.hash(),
-      role: postData.aRole
+      role: await accountGuard.roleForNewAccount(req.user, postData.aRole)
     })
 
     if (postData.aTitle) {
@@ -501,6 +502,9 @@ apiUsers.update = async function (req, res) {
     const user = await UserSchema.getUserByUsername(username)
     if (!user) throw new Error('Invalid User Object')
 
+    const refusal = accountGuard.refuseChange(req.user, user, obj.role)
+    if (refusal) return res.status(403).json({ success: false, error: refusal })
+
     obj._id = user._id
 
     if (
@@ -664,6 +668,9 @@ apiUsers.deleteUser = async function (req, res) {
 
     if (!permissions.canThis(req.user.role, 'accounts:delete')) throw new Error('Access Denied')
 
+    const refusal = accountGuard.refuseChange(req.user, user)
+    if (refusal) return res.status(403).json({ success: false, error: refusal })
+
     const ticketSchema = require('../../../models/ticket')
     const tickets = await ticketSchema.find({ owner: user._id })
     const hasTickets = tickets.length > 0
@@ -717,6 +724,9 @@ apiUsers.enableUser = async function (req, res) {
     if (user === undefined || user === null) return res.status(400).json({ error: 'Invalid Request' })
 
     if (!permissions.canThis(req.user.role, 'accounts:delete')) { return res.status(401).json({ error: 'Invalid Permissions' }) }
+
+    const refusal = accountGuard.refuseChange(req.user, user)
+    if (refusal) return res.status(403).json({ success: false, error: refusal })
 
     user.deleted = false
 
