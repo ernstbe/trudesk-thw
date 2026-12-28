@@ -27,7 +27,7 @@ const emitter = require('../../../emitter')
 const Ticket = require('../../../models/ticket')
 const GroupTransferRequest = require('../../../models/groupTransferRequest')
 const groupTransfer = require('../../../helpers/groupTransfer')
-const { assertTicketGroupVisible, assertUsersCanAccessGroup } = require('../../../helpers/visibleGroups')
+const { assertTicketGroupVisible } = require('../../../helpers/visibleGroups')
 
 const { idOf } = groupTransfer
 
@@ -213,15 +213,6 @@ async function revert (id) {
   }
 }
 
-async function canAccess (userId, groupId) {
-  try {
-    await assertUsersCanAccessGroup([userId], groupId)
-    return true
-  } catch (e) {
-    return false
-  }
-}
-
 async function respondWith (res, request, user, ticket) {
   const populated = await GroupTransferRequest.findOne({ _id: request._id }).populate(GroupTransferRequest.POPULATE)
   const body = { transferRequest: await decorate(populated, user) }
@@ -245,7 +236,7 @@ groupTransfers.approve = async function (req, res) {
     if (body.assigneeId !== undefined && body.assigneeId !== null && body.assigneeId !== '') {
       assigneeId = String(body.assigneeId._id || body.assigneeId)
       if (!mongoose.Types.ObjectId.isValid(assigneeId)) return apiUtils.sendApiError(res, 400, 'Invalid assignee')
-      if (!(await canAccess(assigneeId, request.toGroup))) {
+      if (!(await groupTransfer.canAccess(assigneeId, request.toGroup))) {
         return apiUtils.sendApiError(res, 403, 'Forbidden: assignee has no access to the target group')
       }
     }
@@ -274,26 +265,13 @@ groupTransfers.approve = async function (req, res) {
 
       const previousAssigneeId = idOf(ticket.assignee)
       let newlyAssigned = null
-      if (assigneeId) {
-        if (assigneeId !== previousAssigneeId) {
-          ticket.assignee = assigneeId
-          ticket.history.push({ action: 'ticket:set:assignee', description: 'Assignee was set', owner: req.user._id })
-          ticket.addSubscriber(assigneeId)
-          newlyAssigned = assigneeId
-        }
-      } else if (previousAssigneeId && !(await canAccess(previousAssigneeId, claimed.toGroup))) {
-        ticket.clearAssignee(req.user._id)
+      if (assigneeId && assigneeId !== previousAssigneeId) {
+        ticket.assignee = assigneeId
+        ticket.history.push({ action: 'ticket:set:assignee', description: 'Assignee was set', owner: req.user._id })
+        ticket.addSubscriber(assigneeId)
+        newlyAssigned = assigneeId
       }
-
-      // Additional assignees who cannot see the target group lose the slot,
-      // as does the new primary assignee (primary stays primary).
-      const additional = (ticket.additionalAssignees || []).map(idOf)
-      const kept = []
-      for (const id of additional) {
-        if (id === idOf(ticket.assignee)) continue
-        if (await canAccess(id, claimed.toGroup)) kept.push(id)
-      }
-      if (kept.length !== additional.length) await ticket.setAdditionalAssignees(req.user._id, kept)
+      await groupTransfer.removeAssigneesWithoutAccess(ticket, req.user._id)
 
       saved = await ticket.save()
 

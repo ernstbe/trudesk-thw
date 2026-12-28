@@ -275,6 +275,9 @@ events.onSetTicketGroup = function (socket) {
       }
 
       const t = await ticket.setTicketGroup(ownerId, groupId)
+      if (groupTransfer.idOf(oldGroupId) !== groupTransfer.idOf(groupId)) {
+        await groupTransfer.removeAssigneesWithoutAccess(t, ownerId)
+      }
       const tt = await t.save()
       await ticketSchema.populate(tt, 'group')
 
