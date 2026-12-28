@@ -328,10 +328,9 @@ apiUsers.createPublicAccount = async function (req, res) {
 }
 
 async function notifyAdminsOfNewRegistration (newUser) {
-  const path = require('path')
   const SettingSchema = require('../../../models/setting')
   const mailer = require('../../../mailer')
-  const Email = require('email-templates')
+  const renderTemplate = require('../../../mailer/renderTemplate')
 
   const admins = await UserSchema.getAdmins({ limit: 1000 })
   const recipients = [...new Set(
@@ -344,12 +343,7 @@ async function notifyAdminsOfNewRegistration (newUser) {
   const siteUrlSetting = await SettingSchema.getSetting('gen:siteurl')
   const siteUrl = siteUrlSetting && siteUrlSetting.value ? siteUrlSetting.value.replace(/\/$/, '') : ''
 
-  const templateDir = path.resolve(__dirname, '..', '..', '..', 'mailer', 'templates')
-  const emailRenderer = new Email({
-    views: { root: templateDir, options: { extension: 'handlebars' } }
-  })
-
-  const html = await emailRenderer.render('admin-new-user', {
+  const html = await renderTemplate('admin-new-user', {
     fullname: newUser.fullname,
     username: newUser.username,
     email: newUser.email,

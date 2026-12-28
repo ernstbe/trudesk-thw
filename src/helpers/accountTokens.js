@@ -13,7 +13,6 @@
  */
 
 const crypto = require('crypto')
-const path = require('path')
 const winston = require('../logger')
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000
@@ -102,12 +101,9 @@ async function sendLinkMail ({ user, template, subjectKey, url, expires }) {
   if (!user.email) return false
   try {
     const mailer = require('../mailer')
-    const Email = require('email-templates')
+    const renderTemplate = require('../mailer/renderTemplate')
     const t = require('../i18n').getFixedT('de')
-    const emailRenderer = new Email({
-      views: { root: path.resolve(__dirname, '..', 'mailer', 'templates'), options: { extension: 'handlebars' } }
-    })
-    const html = await emailRenderer.render(template, {
+    const html = await renderTemplate(template, {
       fullname: user.fullname,
       username: user.username,
       url,
