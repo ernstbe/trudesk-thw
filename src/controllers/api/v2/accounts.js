@@ -15,6 +15,7 @@
 const crypto = require('crypto')
 const winston = require('../../../logger')
 const accountGuard = require('../../../helpers/accountGuard')
+const saveProfileImage = require('../../../helpers/profileImage')
 const Chance = require('chance')
 const accountTokens = require('../../../helpers/accountTokens')
 const apiUtil = require('../apiUtils')
@@ -748,7 +749,6 @@ accountsApi.uploadProfileImage = async (req, res) => {
   if (!user || !user._id) return apiUtil.sendApiError(res, 401, 'Invalid User Auth.')
 
   const Busboy = require('busboy')
-  const path = require('path')
   const MAX_BYTES = 5 * 1024 * 1024 // 5 MB pre-resize ceiling for avatars
   let busboy
   try {
@@ -787,49 +787,17 @@ accountsApi.uploadProfileImage = async (req, res) => {
       return apiUtil.sendApiError(res, 400, 'No file in request')
     }
 
-    let buffer = Buffer.concat(chunks)
+    const upload = Buffer.concat(chunks)
     chunks.length = 0
 
     try {
-      const sharp = require('sharp')
-      buffer = await sharp(buffer, { failOn: 'none' })
-        .rotate() // honour EXIF orientation
-        .resize({ width: 512, height: 512, fit: 'cover', position: 'centre' })
-        .jpeg({ quality: 85, mozjpeg: true })
-        .toBuffer()
-    } catch (err) {
-      winston.warn('Profile image resize failed: ' + err.message)
-      return apiUtil.sendApiError(res, 400, 'Invalid image')
-    }
-
-    try {
-      const fs = require('fs-extra')
-      const savePath = path.join(__dirname, '../../../../public/uploads/users')
-      fs.ensureDirSync(savePath)
-
-      const newName = 'aProfile_' + user._id + '_' + new Chance().hash({ length: 8 }) + '.jpg'
-      fs.writeFileSync(path.join(savePath, newName), buffer)
-
       const dbUser = await User.findOne({ _id: user._id })
       if (!dbUser) return apiUtil.sendApiError(res, 404, 'Invalid User Account')
 
-      const oldImage = dbUser.image
-      dbUser.image = newName
-      await dbUser.save()
-
-      // Best-effort cleanup of the previous self-uploaded avatar.
-      if (oldImage && oldImage !== newName && oldImage.indexOf('aProfile_') === 0) {
-        try { fs.removeSync(path.join(savePath, oldImage)) } catch (_e) {}
-      }
-
-      try {
-        const emitter = require('../../../emitter')
-        emitter.emit('trudesk:profileImageUpdate', { userid: dbUser._id, img: newName })
-      } catch (_e) {}
-
+      const newName = await saveProfileImage(dbUser, upload)
       return apiUtil.sendApiSuccess(res, { image: newName, user: dbUser })
     } catch (err) {
-      return apiUtil.sendApiError(res, 500, err.message)
+      return apiUtil.sendApiError(res, err.status || 500, err.message)
     }
   })
 

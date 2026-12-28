@@ -12,10 +12,12 @@
  *  Copyright (c) 2014-2019. All rights reserved.
  */
 
+const mongoose = require('mongoose')
 const winston = require('../logger')
 const userSchema = require('../models/user')
 const permissions = require('../permissions')
-const emitter = require('../emitter')
+const accountGuard = require('../helpers/accountGuard')
+const saveProfileImage = require('../helpers/profileImage')
 const xss = require('xss')
 
 const accountsController = {}
@@ -164,96 +166,62 @@ accountsController.profile = async function (req, res) {
   }
 }
 
+// Everybody may change their own picture. Other accounts need accounts:update,
+// and admin accounts can only be changed by admins.
 accountsController.uploadImage = function (req, res) {
-  const fs = require('fs')
-  const path = require('path')
   const Busboy = require('busboy')
-  const busboy = Busboy({
-    headers: req.headers,
-    limits: {
-      files: 1,
-      fileSize: 1024 * 1024 * 3 // 3mb limit
-    }
-  })
+  let busboy
+  try {
+    busboy = Busboy({
+      headers: req.headers,
+      limits: {
+        files: 1,
+        fileSize: 1024 * 1024 * 3 // 3mb limit
+      }
+    })
+  } catch (_err) {
+    return res.status(400).send('Invalid Form Data')
+  }
 
-  const allowedExts = ['.png', '.jpg', '.jpeg', '.gif']
-
-  const object = {}
+  const chunks = []
+  let accountId
   let error
 
   busboy.on('field', function (fieldname, val) {
-    if (fieldname === '_id') object._id = val
-    if (fieldname === 'username') object.username = val
+    if (fieldname === '_id') accountId = val
   })
 
-  busboy.on('file', function (name, file, info) {
-    const filename = info.filename
-    const mimetype = info.mimeType
-    const ext = path.extname(filename)
-
-    if (!allowedExts.includes(ext)) {
-      error = {
-        status: 400,
-        message: 'Invalid File Type'
-      }
-
-      return file.resume()
-    }
-
-    const savePath = path.join(__dirname, '../../public/uploads/users')
-    if (!fs.existsSync(savePath)) fs.mkdirSync(savePath)
-
-    object.filename = 'aProfile_' + object.username + path.extname(filename)
-    object.filename = object.filename.replace('/', '').replace('..', '')
-    object.filePath = path.join(savePath, object.filename)
-    object.mimetype = mimetype
-
+  busboy.on('file', function (_name, file) {
     file.on('limit', function () {
-      error = {
-        status: 400,
-        message: 'File too large'
-      }
-
-      return file.resume()
+      error = 'File too large'
     })
+    file.on('data', function (chunk) {
+      if (!error) chunks.push(chunk)
+    })
+  })
 
-    file.pipe(fs.createWriteStream(object.filePath))
+  busboy.once('error', function () {
+    if (!res.headersSent) res.status(400).send('Invalid Form Data')
   })
 
   busboy.once('finish', async function () {
-    if (error) {
-      winston.warn(error)
-      return res.status(error.status || 500).send(error.message)
-    }
-
-    if (
-      object._id === undefined ||
-      object.username === undefined ||
-      object.filePath === undefined ||
-      object.filename === undefined
-    ) {
-      return res.status(400).send('Invalid Form Data')
-    }
-
-    // Everything Checks out lets make sure the file exists and then add it to the attachments array
-    if (!fs.existsSync(object.filePath)) return res.status(400).send('File Failed to Save to Disk')
-    if (path.extname(object.filename) === '.jpg' || path.extname(object.filename) === '.jpeg') {
-      require('../helpers/utils').stripExifData(object.filePath)
-    }
+    if (error) return res.status(400).send(error)
+    if (!mongoose.isValidObjectId(accountId) || chunks.length === 0) return res.status(400).send('Invalid Form Data')
 
     try {
-      const user = await userSchema.getUser(object._id)
-      user.image = object.filename
-      await user.save()
+      const user = await userSchema.getUser(accountId)
+      if (!user) return res.status(404).send('Invalid User Account')
 
-      emitter.emit('trudesk:profileImageUpdate', {
-        userid: user._id,
-        img: user.image
-      })
+      const isOwn = String(user._id) === String(req.user._id)
+      if (!isOwn && (!permissions.canThis(req.user.role, 'accounts:update') || accountGuard.refuseChange(req.user, user))) {
+        return res.status(403).send('Not allowed to change this account')
+      }
 
-      return res.status(200).send('/uploads/users/' + object.filename)
+      const filename = await saveProfileImage(user, Buffer.concat(chunks))
+      return res.status(200).send('/uploads/users/' + filename)
     } catch (err) {
-      return handleError(res, err)
+      winston.warn(err)
+      return res.status(err.status || 500).send(err.status ? err.message : 'Failed to save image')
     }
   })
 
