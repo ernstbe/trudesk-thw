@@ -28,12 +28,17 @@ apiUtils.sendApiError_InvalidPostData = function (res) {
   return apiUtils.sendApiError(res, 400, 'Invalid Post Data')
 }
 
-apiUtils.generateJWTToken = async function (dbUser) {
+/**
+ * @param {object} dbUser user document
+ * @param {string} [sessionToken] the device's entry in `accessTokens` this JWT
+ *   belongs to; without it the legacy single `accessToken` is used
+ */
+apiUtils.generateJWTToken = async function (dbUser, sessionToken) {
   const nconf = require('nconf')
   const jwt = require('jsonwebtoken')
 
   const resUser = JSON.parse(JSON.stringify(dbUser._doc))
-  const refreshToken = resUser.accessToken
+  const refreshToken = sessionToken || resUser.accessToken
   delete resUser.resetPassExpire
   delete resUser.resetPassHash
   delete resUser.password
@@ -42,6 +47,9 @@ apiUtils.generateJWTToken = async function (dbUser) {
   delete resUser.__v
   delete resUser.preferences
   delete resUser.accessToken
+  delete resUser.accessTokens
+  delete resUser.webauthnCredentials
+  delete resUser.webauthnChallenge
   delete resUser.deleted
   delete resUser.hasL2Auth
 

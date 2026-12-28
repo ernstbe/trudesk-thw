@@ -17,8 +17,8 @@ function dropSockets (userId) {
  * web sessions and live connections. When people change their own password,
  * the device they are using stays signed in.
  *
- * JWTs (passkey sign-in) are not stored and run until they expire; without a
- * stored token they cannot be renewed.
+ * JWTs are not stored and run until they expire; without the device's stored
+ * token they cannot be renewed.
  *
  * @param {string|ObjectId} userId account whose password changed
  * @param {object} [req] the request, when a signed-in user made the change
