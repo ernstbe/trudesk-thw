@@ -96,18 +96,6 @@ mainController.about = async function (req, res) {
   }
 }
 
-mainController.dashboard = function (req, res) {
-  const content = {}
-  content.title = 'Übersicht'
-  content.nav = 'dashboard'
-
-  content.data = {}
-  content.data.user = req.user
-  content.data.common = req.viewdata
-
-  return res.render('dashboard', content)
-}
-
 mainController.loginPost = async function (req, res, next) {
   let ipAddress = req.ip
   if (process.env.USE_XFORWARDIP === 'true') ipAddress = req.headers['x-forwarded-for']
@@ -157,7 +145,7 @@ mainController.loginPost = async function (req, res, next) {
           return res.redirect('/')
         }
 
-        let redirectUrl = '/dashboard'
+        let redirectUrl = '/'
 
         if (req.session.redirectUrl) {
           redirectUrl = req.session.redirectUrl
@@ -192,7 +180,7 @@ mainController.l2AuthPost = function (req, res, next) {
 
     req.session.l2auth = 'totp'
 
-    let redirectUrl = '/dashboard'
+    let redirectUrl = '/'
 
     if (req.session.redirectUrl) {
       redirectUrl = req.session.redirectUrl

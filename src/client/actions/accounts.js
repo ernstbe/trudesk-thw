@@ -18,7 +18,6 @@ import {
   DELETE_ACCOUNT,
   ENABLE_ACCOUNT,
   FETCH_ACCOUNTS,
-  FETCH_ACCOUNTS_CREATE_TICKET,
   SAVE_EDIT_ACCOUNT,
   UNLOAD_ACCOUNTS,
   SAVE_PROFILE,
@@ -27,11 +26,6 @@ import {
 
 export const fetchAccounts = createAction(
   FETCH_ACCOUNTS.ACTION,
-  payload => payload,
-  () => ({ thunk: true })
-)
-export const fetchAccountsCreateTicket = createAction(
-  FETCH_ACCOUNTS_CREATE_TICKET.ACTION,
   payload => payload,
   () => ({ thunk: true })
 )

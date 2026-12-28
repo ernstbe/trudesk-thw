@@ -47,7 +47,7 @@ module.exports = function (app, db, callback) {
     hbs.express4({
       handlebars: insecureHandlebars,
       defaultLayout: path.join(__dirname, '../views/layout/main.hbs'),
-      partialsDir: [path.join(__dirname, '../views/partials/'), path.join(__dirname, '../views/subviews/reports')]
+      partialsDir: [path.join(__dirname, '../views/partials/')]
     })
   )
   app.set('view engine', 'hbs')

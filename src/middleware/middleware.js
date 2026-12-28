@@ -19,6 +19,8 @@ const mongoose = require('mongoose')
 const winston = require('../logger')
 const csrf = require('../dependencies/csrf-td')
 const viewdata = require('../helpers/viewdata')
+const permissions = require('../permissions')
+const { pwaBaseUrl } = require('../helpers/accountTokens')
 
 const middleware = {}
 
@@ -37,17 +39,26 @@ middleware.db = function (req, res, next) {
   return next()
 }
 
-middleware.redirectToDashboardIfLoggedIn = function (req, res, next) {
+// First page after login: the groups for admins, the PWA for everybody else.
+// Never redirect to '/' from here, '/' redirects back to this page.
+middleware.redirectToLanding = async function (req, res, next) {
+  try {
+    const role = req.user.role
+    if (role && role.isAdmin) return res.redirect(permissions.canThis(role, 'groups:view') ? '/groups' : '/profile')
+
+    return res.redirect(`${await pwaBaseUrl()}/`)
+  } catch (err) {
+    return next(err)
+  }
+}
+
+middleware.redirectToLandingIfLoggedIn = function (req, res, next) {
   if (req.user) {
     if (req.user.hasL2Auth) {
       return middleware.ensurel2Auth(req, res, next)
     }
 
-    if (!req.user.role.isAdmin || !req.user.role.isAgent) {
-      return res.redirect('/tickets')
-    }
-
-    return res.redirect('/dashboard')
+    return middleware.redirectToLanding(req, res, next)
   }
 
   return next()
@@ -80,31 +91,10 @@ middleware.redirectToLogin = function (req, res, next) {
   return next()
 }
 
-middleware.redirectIfUser = function (req, res, next) {
-  if (!req.user) {
-    if (req.session !== undefined) {
-      res.session.redirectUrl = req.url
-    }
-
-    return res.redirect('/')
-  }
-
-  if (!req.user.role.isAdmin && !req.user.role.isAgent) {
-    return res.redirect(301, '/tickets')
-  }
-
-  return next()
-}
-
 middleware.ensurel2Auth = function (req, res, next) {
   if (req.session.l2auth === 'totp') {
     if (req.user) {
-      // role is a populated Role document with virtuals — string compare against 'user' never matches.
-      if (req.user.role && (req.user.role.isAdmin || req.user.role.isAgent)) {
-        return res.redirect('/dashboard')
-      }
-
-      return res.redirect('/tickets')
+      return middleware.redirectToLanding(req, res, next)
     }
 
     return next()

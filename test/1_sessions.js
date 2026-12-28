@@ -26,7 +26,7 @@ describe('sessions', function () {
   })
 
   it('should be logged in', function (done) {
-    agent.get('http://localhost:3111/tickets').end(function (err, res) {
+    agent.get('http://localhost:3111/groups').end(function (err, res) {
       expect(err).to.not.exist
       expect(res.status).to.equal(200)
       res.redirects.should.eql([])
@@ -39,14 +39,14 @@ describe('sessions', function () {
     agent.get('http://localhost:3111/').end(function (err, res) {
       expect(err).to.not.exist
       expect(res.status).to.equal(200)
-      expect(res.text).to.include('<title>Trudesk &middot; Übersicht</title>')
+      expect(res.text).to.include('<title>Trudesk &middot; Gruppen</title>')
 
       done()
     })
   })
 
   it('should redirect on un-auth', function (done) {
-    unauthAgent.get('http://localhost:3111/tickets').end(function (err, res) {
+    unauthAgent.get('http://localhost:3111/groups').end(function (err, res) {
       expect(err).to.not.exist
       expect(res.status).to.equal(200)
       expect(res.text).to.include('<title>Trudesk &middot; Anmelden</title>')

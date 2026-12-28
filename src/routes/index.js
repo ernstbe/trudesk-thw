@@ -16,7 +16,7 @@ const winston = require('../logger')
 const packagejson = require('../../package.json')
 
 function mainRoutes (router, middleware, controllers) {
-  router.get('/', middleware.redirectToDashboardIfLoggedIn, controllers.main.index)
+  router.get('/', middleware.redirectToLandingIfLoggedIn, controllers.main.index)
   router.get('/healthz', function (req, res) {
     return res.status(200).send('OK')
   })
@@ -76,137 +76,10 @@ function mainRoutes (router, middleware, controllers) {
     return res.redirect('/')
   })
 
-  router.get(
-    '/dashboard',
-    middleware.redirectToLogin,
-    middleware.redirectIfUser,
-    middleware.loadCommonData,
-    controllers.main.dashboard
-  )
-
-  // Tickets
-  router.get(
-    '/tickets',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getActive,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/filter',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.filter,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/active',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getActive,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/active/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getActive,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/new',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/new/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/open',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/open/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/pending',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/pending/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/closed',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/closed/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getByStatus,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/assigned',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getAssigned,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/assigned/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getAssigned,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/unassigned',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getUnassigned,
-    controllers.tickets.processor
-  )
-  router.get(
-    '/tickets/unassigned/page/:page',
-    middleware.redirectToLogin,
-    middleware.loadCommonData,
-    controllers.tickets.getUnassigned,
-    controllers.tickets.processor
-  )
-  router.get('/tickets/print/:uid', middleware.redirectToLogin, middleware.loadCommonData, controllers.tickets.print)
-  router.get('/tickets/:id', middleware.redirectToLogin, middleware.loadCommonData, controllers.tickets.single)
-  // router.post('/tickets/postcomment', middleware.redirectToLogin, controllers.tickets.postcomment);
-  router.post(
-    '/tickets/uploadattachment',
-    middleware.redirectToLogin,
-    middleware.csrfCheck,
-    controllers.tickets.uploadAttachment
-  )
-  router.post('/tickets/uploadmdeimage', middleware.redirectToLogin, controllers.tickets.uploadImageMDE)
+  // The ticket pages, the dashboard, reports and notices of the old UI are gone;
+  // tickets are handled in the PWA. Old bookmarks and links keep working.
+  router.get('/dashboard', middleware.redirectToLogin, middleware.redirectToLanding)
+  router.get(['/tickets', '/tickets/:uid'], controllers.tickets.redirectToApp)
 
   // Accounts
   router.get(
@@ -237,28 +110,6 @@ function mainRoutes (router, middleware, controllers) {
 
   // Departments
   router.get('/departments', middleware.redirectToLogin, middleware.loadCommonData, controllers.departments.get)
-
-  // Reports
-  router.get('/reports', middleware.redirectToLogin, middleware.loadCommonData, controllers.reports.overview)
-  router.get('/reports/overview', middleware.redirectToLogin, middleware.loadCommonData, controllers.reports.overview)
-  router.get('/reports/generate', middleware.redirectToLogin, middleware.loadCommonData, controllers.reports.generate)
-  // router.get(
-  //   '/reports/breakdown/group',
-  //   middleware.redirectToLogin,
-  //   middleware.loadCommonData,
-  //   controllers.reports.breakdownGroup
-  // )
-  // router.get(
-  //   '/reports/breakdown/user',
-  //   middleware.redirectToLogin,
-  //   middleware.loadCommonData,
-  //   controllers.reports.breakdownUser
-  // )
-
-  // Notices
-  router.get('/notices', middleware.redirectToLogin, middleware.loadCommonData, controllers.notices.get)
-  router.get('/notices/create', middleware.redirectToLogin, middleware.loadCommonData, controllers.notices.create)
-  router.get('/notices/:id', middleware.redirectToLogin, middleware.loadCommonData, controllers.notices.edit)
 
   router.get('/settings', middleware.redirectToLogin, middleware.loadCommonData, controllers.settings.general)
   router.get('/settings/general', middleware.redirectToLogin, middleware.loadCommonData, controllers.settings.general)

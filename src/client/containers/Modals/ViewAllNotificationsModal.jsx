@@ -48,9 +48,10 @@ const ViewAllNotificationsModal = ({ hideModal, socket, t }) => {
     e.preventDefault()
     if (!notification || !notification.data || !notification.data.ticket || !notification.data.ticket.uid) return false
 
-    hideModal()
     socket.emit(NOTIFICATIONS_MARK_READ, notification._id)
-    History.pushState(null, null, `/tickets/${notification.data.ticket.uid}`)
+    // The server redirects this to the ticket in the PWA.
+    window.open(`/tickets/${notification.data.ticket.uid}`, '_blank', 'noopener')
+    hideModal()
   }, [hideModal, socket])
 
   return (

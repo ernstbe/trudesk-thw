@@ -20,59 +20,7 @@ axios.defaults.headers['CSRF-TOKEN'] = token
 
 const api = {}
 
-api.dashboard = {}
-api.dashboard.getData = payload => {
-  const timespan = payload.timespan || 30
-  return axios.get(`/api/v1/tickets/stats/${timespan}`).then(res => {
-    return res.data
-  })
-}
-api.dashboard.getTopGroups = payload => {
-  const timespan = payload.timespan || 30
-  return axios.get(`/api/v1/tickets/count/topgroups/${timespan}/5`).then(res => {
-    return res.data
-  })
-}
-api.dashboard.getTopTags = payload => {
-  const timespan = payload.timespan || 30
-  return axios.get(`/api/v1/tickets/count/tags/${timespan}`).then(res => {
-    return res.data
-  })
-}
-api.dashboard.getOverdueTickets = () => {
-  return axios.get('/api/v1/tickets/overdue').then(res => {
-    return res.data
-  })
-}
-
 api.tickets = {}
-api.tickets.getWithPage = payload => {
-  const limit = payload.limit ? payload.limit : 50
-  const page = payload.page ? payload.page : 0
-  const type = payload.type ? payload.type : 'all'
-  const filter = payload.filter ? encodeURIComponent(JSON.stringify(payload.filter, null, 2)) : undefined
-  const fullFilter = filter ? `&filter=${filter}` : undefined
-  return axios.get(`/api/v2/tickets?type=${type}&page=${page}&limit=${limit}${fullFilter}`).then(res => {
-    return res.data
-  })
-}
-api.tickets.search = payload => {
-  return axios.get(`/api/v1/tickets/search/?search=${payload.searchString}&limit=100`).then(res => {
-    return res.data
-  })
-}
-api.tickets.create = payload => {
-  return axios.post('/api/v1/tickets/create', payload).then(res => {
-    return res.data
-  })
-}
-
-api.tickets.delete = ({ id }) => {
-  return axios.delete(`/api/v1/tickets/${id}`).then(res => {
-    return res.data
-  })
-}
-
 api.tickets.renameTicketType = (id, name) => {
   return axios.put('/api/v1/tickets/types/' + id, { name }).then(res => {
     return res.data
@@ -218,12 +166,6 @@ api.tickets.createTag = ({ name }) => {
   })
 }
 
-api.tickets.transferToThirdParty = ({ uid }) => {
-  return axios.post(`/api/v2/tickets/transfer/${uid}`).then(res => {
-    return res.data
-  })
-}
-
 api.tickets.fetchTicketTypes = () => {
   return axios.get('/api/v2/tickets/info/types').then(res => {
     return res.data
@@ -352,43 +294,6 @@ api.departments.update = payload => {
 }
 api.departments.delete = ({ _id }) => {
   return axios.delete(`/api/v2/departments/${_id}`).then(res => {
-    return res.data
-  })
-}
-
-api.notices = {}
-api.notices.create = payload => {
-  return axios.post('/api/v2/notices', payload).then(res => {
-    return res.data
-  })
-}
-
-api.notices.get = () => {
-  return axios.get('/api/v2/notices').then(res => {
-    return res.data
-  })
-}
-
-api.notices.update = payload => {
-  return axios.put(`/api/v2/notices/${payload._id}`, payload).then(res => {
-    return res.data
-  })
-}
-
-api.notices.delete = ({ _id }) => {
-  return axios.delete(`/api/v2/notices/${_id}`).then(res => {
-    return res.data
-  })
-}
-
-api.reports = {}
-api.reports.generate = payload => {
-  return axios.post(`/api/v1/reports/generate/${payload.type}`, payload)
-}
-
-api.search = {}
-api.search.search = ({ term }) => {
-  return axios.get('/api/v2/tickets/search', { params: { search: term } }).then(res => {
     return res.data
   })
 }

@@ -16,17 +16,12 @@ import { Provider } from 'react-redux'
 import { createRoot } from 'react-dom/client'
 import React from 'react'
 
-import DashboardContainer from 'containers/Dashboard'
-import TicketsContainer from 'containers/Tickets/TicketsContainer'
-import SingleTicketContainer from 'containers/Tickets/SingleTicketContainer'
 import SettingsContainer from 'containers/Settings/SettingsContainer'
 import AccountsContainer from 'containers/Accounts'
 import GroupsContainer from 'containers/Groups'
 import TeamsContainer from 'containers/Teams'
 import DepartmentsContainer from 'containers/Departments'
-import NoticeContainer from 'containers/Notice/NoticeContainer'
 import ProfileContainer from 'containers/Profile'
-import ReportsContainer from 'containers/Reports'
 import AboutContainer from 'containers/About'
 
 // Track React 18 roots for cleanup in ajaxify
@@ -41,43 +36,6 @@ function mountRoot (id, element) {
 }
 
 export default function (store) {
-  if (document.getElementById('dashboard-container')) {
-    const DashboardContainerWithProvider = (
-      <Provider store={store}>
-        <DashboardContainer />
-      </Provider>
-    )
-
-    mountRoot('dashboard-container', DashboardContainerWithProvider)
-  }
-
-  if (document.getElementById('tickets-container')) {
-    const view = document.getElementById('tickets-container').getAttribute('data-view')
-    const page = document.getElementById('tickets-container').getAttribute('data-page')
-    let filter = document.getElementById('tickets-container').getAttribute('data-filter')
-    filter = filter ? JSON.parse(filter) : {}
-
-    const TicketsContainerWithProvider = (
-      <Provider store={store}>
-        <TicketsContainer view={view} page={page} filter={filter} />
-      </Provider>
-    )
-
-    mountRoot('tickets-container', TicketsContainerWithProvider)
-  }
-
-  if (document.getElementById('single-ticket-container')) {
-    const ticketId = document.getElementById('single-ticket-container').getAttribute('data-ticket-id')
-    const ticketUid = document.getElementById('single-ticket-container').getAttribute('data-ticket-uid')
-    const SingleTicketContainerWithProvider = (
-      <Provider store={store}>
-        <SingleTicketContainer ticketId={ticketId} ticketUid={ticketUid} />
-      </Provider>
-    )
-
-    mountRoot('single-ticket-container', SingleTicketContainerWithProvider)
-  }
-
   if (document.getElementById('profile-container')) {
     mountRoot('profile-container',
       <Provider store={store}>
@@ -116,22 +74,6 @@ export default function (store) {
     mountRoot('departments-container',
       <Provider store={store}>
         <DepartmentsContainer />
-      </Provider>
-    )
-  }
-
-  if (document.getElementById('notices-container')) {
-    mountRoot('notices-container',
-      <Provider store={store}>
-        <NoticeContainer />
-      </Provider>
-    )
-  }
-
-  if (document.getElementById('reports-container')) {
-    mountRoot('reports-container',
-      <Provider store={store}>
-        <ReportsContainer />
       </Provider>
     )
   }

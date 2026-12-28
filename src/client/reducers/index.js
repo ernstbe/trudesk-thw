@@ -19,15 +19,12 @@ import common from './shared/common'
 import modal from './shared/modalReducer'
 import sidebar from './sidebarReducer'
 import settings from './settings'
-import dashboardState from './dashboardReducer'
 import ticketsState from './ticketsReducer'
 import tagsSettings from './tagsReducer'
 import accountsState from './accountsReducer'
 import groupsState from './groupsReducer'
 import teamsState from './teamsReducer'
 import departmentsState from './departmentsReducer'
-import noticesState from './noticesReducer'
-import searchState from './searchReducer'
 
 // const IndexReducer = (state = {}, action) => {
 //   return {
@@ -48,16 +45,13 @@ import searchState from './searchReducer'
 const IndexReducer = combineReducers({
   shared,
   common,
-  searchState,
   modal,
   sidebar,
-  dashboardState,
   ticketsState,
   accountsState,
   groupsState,
   teamsState,
   departmentsState,
-  noticesState,
   settings,
   tagsSettings
 })
