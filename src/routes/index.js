@@ -120,9 +120,9 @@ function mainRoutes (router, middleware, controllers) {
     middleware.loadCommonData,
     controllers.settings.appearance
   )
-  router.post('/settings/general/uploadlogo', middleware.redirectToLogin, controllers.main.uploadLogo)
-  router.post('/settings/general/uploadpagelogo', middleware.redirectToLogin, controllers.main.uploadPageLogo)
-  router.post('/settings/general/uploadfavicon', middleware.redirectToLogin, controllers.main.uploadFavicon)
+  router.post('/settings/general/uploadlogo', middleware.redirectToLogin, middleware.isAdmin, controllers.main.uploadLogo)
+  router.post('/settings/general/uploadpagelogo', middleware.redirectToLogin, middleware.isAdmin, controllers.main.uploadPageLogo)
+  router.post('/settings/general/uploadfavicon', middleware.redirectToLogin, middleware.isAdmin, controllers.main.uploadFavicon)
   router.get(
     '/settings/permissions',
     middleware.redirectToLogin,
