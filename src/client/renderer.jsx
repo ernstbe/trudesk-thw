@@ -21,7 +21,6 @@ import TicketsContainer from 'containers/Tickets/TicketsContainer'
 import SingleTicketContainer from 'containers/Tickets/SingleTicketContainer'
 import SettingsContainer from 'containers/Settings/SettingsContainer'
 import AccountsContainer from 'containers/Accounts'
-import AccountsImportContainer from 'containers/Accounts/AccountsImport'
 import GroupsContainer from 'containers/Groups'
 import TeamsContainer from 'containers/Teams'
 import DepartmentsContainer from 'containers/Departments'
@@ -93,14 +92,6 @@ export default function (store) {
     mountRoot('accounts-container',
       <Provider store={store}>
         <AccountsContainer title={title} view={view} />
-      </Provider>
-    )
-  }
-
-  if (document.getElementById('accounts-import-container')) {
-    mountRoot('accounts-import-container',
-      <Provider store={store}>
-        <AccountsImportContainer />
       </Provider>
     )
   }

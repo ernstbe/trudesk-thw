@@ -28,11 +28,6 @@ import Helpers from 'lib/helpers'
 
 const Sidebar = ({ updateNavChange, activeItem, activeSubItem, sessionUser, notice, t }) => {
   useEffect(() => {
-    // Helpers.UI.getPlugins((err, result) => {
-    //   if (!err && result.plugins) {
-    //     this.setState({ plugins: result.plugins })
-    //   }
-    // })
     const sidebarRoute = document.getElementById('__sidebar_route').innerText
     const sidebarSubRoute = document.getElementById('__sidebar_sub_route').innerText
 
@@ -132,7 +127,6 @@ const Sidebar = ({ updateNavChange, activeItem, activeSubItem, sessionUser, noti
               active={activeItem === 'departments'}
             />
           )}
-          {/* {renderPlugins()} */}
 
           <NavSeparator label={t('nav.sectionSystem', 'System')} />
           {sessionUser && Helpers.canUser('settings:edit') && (
@@ -232,7 +226,6 @@ Sidebar.propTypes = {
   activeItem: PropTypes.string.isRequired,
   activeSubItem: PropTypes.string.isRequired,
   sessionUser: PropTypes.object,
-  plugins: PropTypes.array,
   notice: PropTypes.object,
   t: PropTypes.func.isRequired
 }

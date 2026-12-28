@@ -27,7 +27,7 @@ roleDefaults.userGrants = ['tickets:create view update', 'comments:create view u
 roleDefaults.supportGrants = [
   'tickets:*',
   'agent:*',
-  'accounts:create update view import',
+  'accounts:create update view',
   'teams:create update view',
   'comments:create view update create delete',
   'reports:view create',

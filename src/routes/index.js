@@ -12,7 +12,6 @@
 const express = require('express')
 const router = express.Router()
 const controllers = require('../controllers')
-const path = require('path')
 const winston = require('../logger')
 const packagejson = require('../../package.json')
 
@@ -227,10 +226,6 @@ function mainRoutes (router, middleware, controllers) {
   router.get('/accounts/agents', middleware.redirectToLogin, middleware.loadCommonData, controllers.accounts.getAgents)
   router.get('/accounts/admins', middleware.redirectToLogin, middleware.loadCommonData, controllers.accounts.getAdmins)
   router.post('/accounts/uploadimage', middleware.redirectToLogin, controllers.accounts.uploadImage)
-  // router.get('/accounts/import', middleware.redirectToLogin, middleware.loadCommonData, controllers.accounts.importPage)
-  // router.post('/accounts/import/csv/upload', middleware.redirectToLogin, controllers.accounts.uploadCSV)
-  // router.post('/accounts/import/json/upload', middleware.redirectToLogin, controllers.accounts.uploadJSON)
-  // router.post('/accounts/import/ldap/bind', middleware.redirectToLogin, controllers.accounts.bindLdap)
 
   // Groups
   router.get('/groups', middleware.redirectToLogin, middleware.loadCommonData, controllers.groups.get)
@@ -319,30 +314,11 @@ function mainRoutes (router, middleware, controllers) {
   router.get('/settings/legal', middleware.redirectToLogin, middleware.loadCommonData, controllers.settings.legal)
   router.get('/settings/logs', middleware.redirectToLogin, middleware.loadCommonData, controllers.settings.logs)
 
-  // Plugins
-  router.get('/plugins', middleware.redirectToLogin, middleware.loadCommonData, controllers.plugins.get)
-
   // API
   // v1
   require('../controllers/api/v1/routes')(middleware, router, controllers)
   // v2
   require('../controllers/api/v2/routes')(middleware, router, controllers)
-
-  router.get('/api/v1/plugins/list/installed', middleware.api, function (req, res) {
-    return res.json({ success: true, loadedPlugins: global.plugins })
-  })
-  router.get(
-    '/api/v1/plugins/install/:packageid',
-    middleware.api,
-    middleware.isAdmin,
-    controllers.api.v1.plugins.installPlugin
-  )
-  router.delete(
-    '/api/v1/plugins/remove/:packageid',
-    middleware.api,
-    middleware.isAdmin,
-    controllers.api.v1.plugins.removePlugin
-  )
 
   router.post('/api/v1/admin/restart', middleware.csrfCheck, middleware.api, middleware.isAdmin, function (req, res) {
     if (process.env.DISABLE_RESTART) return res.json({ success: true })
@@ -387,21 +363,6 @@ module.exports = function (app, middleware) {
 
   mainRoutes(router, middleware, controllers)
   app.use('/', router)
-
-  // Load Plugin routes
-  const dive = require('dive')
-  const fs = require('fs')
-  const pluginDir = path.join(__dirname, '../../plugins')
-  if (!fs.existsSync(pluginDir)) fs.mkdirSync(pluginDir)
-  dive(pluginDir, { directories: true, files: false, recursive: false }, function (err, dir) {
-    if (err) throw err
-    const pluginRoutes = require(path.join(dir, '/routes'))
-    if (pluginRoutes) {
-      pluginRoutes(router, middleware)
-    } else {
-      winston.warn('Unable to load plugin: ' + pluginDir)
-    }
-  })
 
   app.use(handle404)
   app.use(handleErrors)

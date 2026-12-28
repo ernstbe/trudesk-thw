@@ -69,7 +69,6 @@ module.exports = {
       waves: 'vendor/waves/waves',
       isinview: 'plugins/jquery.isinview',
       jquery_docsize: 'plugins/jquery.documentsize',
-      jquery_steps: 'plugins/jquery.steps',
       jquery_actual: 'plugins/jquery.actual',
       formvalidator: 'vendor/formvalidator/jquery.form-validator',
       qrcode: 'vendor/qrcode/jquery.qrcode.min',

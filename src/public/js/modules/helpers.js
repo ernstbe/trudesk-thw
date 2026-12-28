@@ -935,19 +935,6 @@ define([
     })
   }
 
-  helpers.UI.getPlugins = function (callback) {
-    $.ajax({
-      url: '/api/v1/plugins/list/installed',
-      method: 'GET',
-      success: function (data) {
-        if (_.isFunction(callback)) return callback(null, data)
-      },
-      error: function (error) {
-        if (_.isFunction(callback)) return callback(error, null)
-      }
-    })
-  }
-
   helpers.UI.refreshTicketGrid = function () {
     const $aRefreshTicketGrid = $('a#refreshTicketGrid')
     if ($aRefreshTicketGrid.length() > 0) $aRefreshTicketGrid.trigger('click')

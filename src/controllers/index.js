@@ -23,7 +23,6 @@ const Controllers = {
   departments: require('./departments'),
   reports: require('./reports'),
   notices: require('./notices'),
-  plugins: require('./plugins'),
   settings: require('./settings'),
   backuprestore: require('./backuprestore'),
   api: require('./api'),
