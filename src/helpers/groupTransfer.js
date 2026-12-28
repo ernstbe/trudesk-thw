@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 const winston = require('../logger')
 const GroupSchema = require('../models/group')
 const GroupTransferRequest = require('../models/groupTransferRequest')
-const { resolveVisibleGroups } = require('./visibleGroups')
+const { resolveVisibleGroups, assertUsersCanAccessGroup } = require('./visibleGroups')
 
 // -------------------------------------------------------------------
 // Group transfer approval (#group-transfer-approval).
@@ -238,6 +238,47 @@ async function withdrawIfResolved (ticket, userId, statusId) {
   return withdrawPendingForTicket(ticket, userId, 'Ticket geschlossen')
 }
 
+async function canAccess (userId, groupId) {
+  try {
+    await assertUsersCanAccessGroup([userId], groupId)
+    return true
+  } catch (err) {
+    if (err.statusCode !== 403) throw err
+    return false
+  }
+}
+
+// After a move: removes the assignee and the additional assignees who cannot
+// see the ticket's (new) group and records each in the history. The primary
+// assignee is also taken off the additional list. Caller saves the ticket.
+async function removeAssigneesWithoutAccess (ticket, userId) {
+  const User = require('../models/user')
+  const toName = await groupName(ticket.group)
+  const record = async (action, label, id) => {
+    const person = await User.findOne({ _id: id }).select('fullname').lean()
+    ticket.history.push({
+      action,
+      description: label + ' ' + (person ? person.fullname : 'unbekannt') + ' entfernt: kein Zugriff auf ' + toName,
+      owner: userId
+    })
+  }
+
+  const primary = idOf(ticket.assignee)
+  if (primary && !(await canAccess(primary, ticket.group))) {
+    ticket.assignee = undefined
+    await record('ticket:set:assignee', 'Bearbeiter', primary)
+  }
+
+  const additional = (ticket.additionalAssignees || []).map(idOf)
+  const kept = []
+  for (const id of additional) {
+    if (id === idOf(ticket.assignee)) continue
+    if (await canAccess(id, ticket.group)) kept.push(id)
+    else await record('ticket:set:additionalAssignees', 'Weiterer Bearbeiter', id)
+  }
+  if (kept.length !== additional.length) ticket.additionalAssignees = kept
+}
+
 async function removeForTicket (ticketId) {
   if (!ticketId) return
   try {
@@ -294,6 +335,8 @@ module.exports = {
   ticketRef,
   sanitizeText,
   badRequest,
+  canAccess,
+  removeAssigneesWithoutAccess,
   assertCanRequest,
   createRequest,
   withdrawPendingForTicket,

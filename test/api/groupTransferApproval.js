@@ -148,6 +148,44 @@ describe('group transfer approval', function () {
       expect(reloaded.group.toString()).to.equal(targetGroup._id.toString())
     })
 
+    it('a direct move removes assignees who cannot see the new group and says so in the history', async function () {
+      for (const version of ['v2', 'v1']) {
+        const t = await makeTicket(sourceGroup._id, {
+          assignee: users.poorAssignee._id,
+          additionalAssignees: [users.outsider._id, users.lead._id]
+        })
+        // Clients may send the unchanged assignee along with the new group.
+        const change = { group: targetGroup._id.toString(), assignee: users.poorAssignee._id.toString() }
+        const res = version === 'v2'
+          ? await moveV2(t, targetGroup._id, tokens.lead, change)
+          : await api('put', '/api/v1/tickets/' + t._id, tokens.lead).send(change)
+        expect(res.status, version).to.equal(200)
+
+        const reloaded = await ticketModel.findById(t._id).lean()
+        expect(reloaded.group.toString()).to.equal(targetGroup._id.toString())
+        expect(reloaded.assignee, version).to.not.exist
+        expect(reloaded.additionalAssignees.map(String)).to.deep.equal([users.lead._id.toString()])
+        const history = reloaded.history.map(h => h.description)
+        expect(history).to.include('Bearbeiter GTA poorAssignee entfernt: kein Zugriff auf GTA Target')
+        expect(history).to.include('Weiterer Bearbeiter GTA outsider entfernt: kein Zugriff auf GTA Target')
+      }
+    })
+
+    it('a direct move keeps an assignee who can see the new group', async function () {
+      const t = await makeTicket(sourceGroup._id, { assignee: users.lead._id })
+      expect((await moveV2(t, targetGroup._id, tokens.admin)).status).to.equal(200)
+      const reloaded = await ticketModel.findById(t._id).lean()
+      expect(reloaded.assignee.toString()).to.equal(users.lead._id.toString())
+    })
+
+    it('an update without a move leaves the assignee alone', async function () {
+      const t = await makeTicket(targetGroup._id, { assignee: users.poorAssignee._id })
+      const res = await moveV2(t, targetGroup._id, tokens.lead, { subject: 'transfer fixture edited' })
+      expect(res.status).to.equal(200)
+      const reloaded = await ticketModel.findById(t._id).lean()
+      expect(reloaded.assignee.toString()).to.equal(users.poorAssignee._id.toString())
+    })
+
     it('rejects a foreign-group move without reason with 400 (v2 and v1)', async function () {
       const t = await makeTicket(sourceGroup._id)
       const res = await moveV2(t, targetGroup._id, tokens.requester)
@@ -509,6 +547,24 @@ describe('group transfer approval', function () {
         expect(payload.message).to.contain('THW Ticket App')
         const reloaded = await ticketModel.findById(t._id).lean()
         expect(reloaded.group.toString()).to.equal(sourceGroup._id.toString())
+      } finally {
+        socket.disconnect()
+      }
+    })
+
+    it('a direct move removes an assignee who cannot see the new group', async function () {
+      const t = await makeTicket(sourceGroup._id, { assignee: users.poorAssignee._id })
+      const socket = await connect(tokens.lead)
+      try {
+        socket.emit('$trudesk:tickets:group:set', { _id: t._id.toString(), value: targetGroup._id.toString() })
+        let reloaded
+        for (let i = 0; i < 60; i++) {
+          reloaded = await ticketModel.findById(t._id).lean()
+          if (reloaded.group.toString() === targetGroup._id.toString()) break
+          await new Promise(resolve => setTimeout(resolve, 50))
+        }
+        expect(reloaded.group.toString()).to.equal(targetGroup._id.toString())
+        expect(reloaded.assignee).to.not.exist
       } finally {
         socket.disconnect()
       }

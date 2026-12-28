@@ -34,6 +34,8 @@ const sanitizeHtml = require('sanitize-html')
  * (400 otherwise) and fails with 409 while another request is pending. All
  * other fields of the payload are still applied.
  *
+ * A direct move removes assignees who cannot see the new group.
+ *
  * @param {Object} ticket Mongoose ticket document to mutate
  * @param {Object} reqTicket Request payload with the fields to update
  * @param {Object} user Account performing this action (history owner; role
@@ -187,6 +189,9 @@ async function applyTicketUpdate (ticket, reqTicket, user) {
     // A direct move settles any request that was still pending.
     const suffix = groupTransfer.isAdminUser(user) ? 'durch Admin-Änderung erledigt' : 'durch direkte Gruppenänderung erledigt'
     await groupTransfer.withdrawPendingForTicket(ticket, userId, suffix)
+    // Runs after the assignee field above, so a client that sends the old
+    // assignee along with the new group doesn't keep them on the ticket.
+    await groupTransfer.removeAssigneesWithoutAccess(ticket, userId)
   }
 
   // Closing the ticket withdraws a pending transfer request.
