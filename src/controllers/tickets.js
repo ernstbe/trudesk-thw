@@ -9,7 +9,6 @@
  ========================================================================
  **/
 
-const xss = require('xss')
 const winston = require('../logger')
 const { pwaBaseUrl } = require('../helpers/accountTokens')
 
@@ -25,34 +24,6 @@ function handleError (res, err) {
       error: err,
       message: err.message
     })
-  }
-}
-
-ticketsController.pubNewIssue = async function (req, res) {
-  const marked = require('marked')
-  const settings = require('../models/setting')
-
-  try {
-    const setting = await settings.getSettingByName('allowPublicTickets:enable')
-    if (setting && setting.value === true) {
-      const privacyPolicy = await settings.getSettingByName('legal:privacypolicy')
-
-      const content = {}
-      content.title = 'Neuer Vorgang'
-      content.layout = false
-      content.data = {}
-      if (privacyPolicy === null || privacyPolicy.value === undefined) {
-        content.data.privacyPolicy = 'No Privacy Policy has been set.'
-      } else {
-        content.data.privacyPolicy = xss(marked.parse(privacyPolicy.value))
-      }
-
-      return res.render('pub_createTicket', content)
-    } else {
-      return res.redirect('/')
-    }
-  } catch (err) {
-    return handleError(res, err)
   }
 }
 

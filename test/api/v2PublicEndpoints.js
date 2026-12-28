@@ -36,7 +36,11 @@ describe('v2 public-signup mounts', function () {
     })
   })
 
-  it('POST /api/v2/public/tickets/create is mounted', async function () {
-    await expectInvalidCaptcha('/api/v2/public/tickets/create', { captcha: 'wrong' })
+  it('no longer lets anybody create tickets without an account', async function () {
+    for (const path of ['/api/v1/public/tickets/create', '/api/v2/public/tickets/create']) {
+      const res = await superagent.post(baseUrl + path).send({ captcha: 'wrong' }).ok(() => true)
+      expect(res.status, path).to.equal(404)
+    }
+    expect((await superagent.get(baseUrl + '/newissue').ok(() => true)).status).to.equal(404)
   })
 })
