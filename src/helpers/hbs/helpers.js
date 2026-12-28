@@ -692,25 +692,6 @@ const helpers = {
     return options.inverse(this)
   },
 
-  checkPlugin: function (user, permissions, options) {
-    if (user === undefined || permissions === undefined) {
-      return options.inverse(this)
-    }
-    const pluginPermissions = permissions.split(' ')
-    let result = false
-    for (let i = 0; i < pluginPermissions.length; i++) {
-      if (pluginPermissions[i] === user.role) {
-        result = true
-      }
-    }
-
-    if (result) {
-      return options.fn(this)
-    }
-
-    return options.inverse(this)
-  },
-
   checkEditSelf: function (user, owner, perm, options) {
     const P = require('../../permissions')
     if (P.canThis(user.role, perm + ':editSelf')) {
@@ -837,7 +818,6 @@ helpers.canUser = helpers.checkPerm
 helpers.canUserOrAdmin = helpers.checkPermOrAdmin
 helpers.canUserRole = helpers.checkRole
 helpers.canEditSelf = helpers.checkEditSelf // This will go away
-helpers.hasPluginPerm = helpers.checkPlugin
 helpers.inArray = helpers.hasGroup
 
 // Export helpers

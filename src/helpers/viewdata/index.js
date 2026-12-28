@@ -61,8 +61,7 @@ viewController.getData = function (request, cb) {
         defaultTicketType,
         showTour,
         showOverdue,
-        settingsRes,
-        pluginsInfo
+        settingsRes
       ] = await Promise.all([
         settingSchema.getSetting('gen:timeFormat').catch(() => null),
         settingSchema.getSetting('gen:shortDateFormat').catch(() => null),
@@ -81,8 +80,7 @@ viewController.getData = function (request, cb) {
         viewController.getDefaultTicketType(request).catch(() => undefined),
         viewController.getShowTourSetting(request).catch((err) => { winston.warn(err.message || err); return true }),
         viewController.getOverdueSetting(request).catch((err) => { winston.warn(err.message || err); return true }),
-        settingsUtil.getSettings().catch(() => null),
-        viewController.getPluginsInfo(request).catch((err) => { winston.warn(err.message || err); return [] })
+        settingsUtil.getSettings().catch(() => null)
       ])
 
       // Date/time formats
@@ -190,9 +188,6 @@ viewController.getData = function (request, cb) {
         viewdata.hasThirdParty = settingsRes.data.settings.hasThirdParty
         viewdata.accountsPasswordComplexity = settingsRes.data.settings.accountsPasswordComplexity.value
       }
-
-      // Plugins
-      viewdata.plugins = pluginsInfo
     } catch (err) {
       winston.warn('Error: ' + err)
     }
@@ -367,33 +362,6 @@ viewController.getShowTourSetting = async function (request) {
     winston.debug(err)
     return true
   }
-}
-
-viewController.getPluginsInfo = async function (request) {
-  const dive = require('dive')
-  const path = require('path')
-  const fs = require('fs')
-  const pluginDir = path.join(__dirname, '../../../plugins')
-  if (!fs.existsSync(pluginDir)) fs.mkdirSync(pluginDir)
-
-  const plugins = await new Promise((resolve, reject) => {
-    const pluginsList = []
-    dive(
-      pluginDir,
-      { directories: true, files: false, recursive: false },
-      function (err, dir) {
-        if (err) return reject(err)
-        delete require.cache[require.resolve(path.join(dir, '/plugin.json'))]
-        const pluginPackage = require(path.join(dir, '/plugin.json'))
-        pluginsList.push(pluginPackage)
-      },
-      function () {
-        resolve([...pluginsList].sort((a, b) => (a.name || '').localeCompare(b.name || '')))
-      }
-    )
-  })
-
-  return plugins
 }
 
 module.exports = viewController

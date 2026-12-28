@@ -32,8 +32,6 @@
  ticket:notifications_create    = send notification on ticket created
 
  notes:                         = Internal Notes on tickets
-
- plugins:manage                 = user can add/remove Plugins
  */
 const roles = {
   admin: {

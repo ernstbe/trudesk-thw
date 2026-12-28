@@ -59,10 +59,6 @@ function mapTicketSpecials () {
   ]
 }
 
-function mapAccountSpecials () {
-  return [{ title: 'Import', perm: 'import' }]
-}
-
 function mapNoticeSpecials () {
   return [
     { title: 'Activate', perm: 'activate' },
@@ -226,7 +222,6 @@ const PermissionBody = ({ role, updatePermissions, showModal }) => {
           ref={accountPermGroupRef}
           title='Accounts'
           role={role}
-          roleSpecials={mapAccountSpecials()}
           grants={accountGrants}
           subtitle='Account Permissions'
         />

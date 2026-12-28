@@ -20,7 +20,6 @@ const apiUsersV1 = require('./api/v1/users')
 const apiGroupsV1 = require('./api/v1/groups')
 const apiReportsV1 = require('./api/v1/reports')
 const apiSettingsV1 = require('./api/v1/settings')
-const apiPluginsV1 = require('./api/v1/plugins')
 
 const apiController = {}
 
@@ -37,7 +36,6 @@ apiController.v1.users = apiUsersV1
 apiController.v1.groups = apiGroupsV1
 apiController.v1.reports = apiReportsV1
 apiController.v1.settings = apiSettingsV1
-apiController.v1.plugins = apiPluginsV1
 apiController.v1.roles = require('./api/v1/roles')
 apiController.v1.sessions = require('./api/v1/sessions')
 apiController.v1.pushSubscriptions = require('./api/v1/pushSubscriptions')

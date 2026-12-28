@@ -42,7 +42,7 @@ npm run format
 - **Entry:** `app.js` — loads config from `config.yml`, connects MongoDB, initializes webserver, Socket.IO, mail checker, migrations, and task runner.
 - **Webserver:** `src/webserver.js` — Express app setup, calls middleware and route registration.
 - **Middleware:** `src/middleware/index.js` — sessions (MongoDB store), Passport auth, CORS, CSRF tokens, maintenance mode, static files.
-- **Routes:** `src/routes/index.js` — registers page routes, API v1/v2, plugin routes, and Swagger docs at `/apidoc`.
+- **Routes:** `src/routes/index.js` — registers page routes, API v1/v2, and Swagger docs at `/apidoc`.
 - **Auth:** `src/passport/index.js` — Passport strategies: local (username/password + bcrypt), TOTP (2FA), JWT (API/Socket.IO). Role middleware: `isAdmin`, `isAgent`, `isAgentOrAdmin`, `canUser('permission')`.
 - **API v1:** `src/controllers/api/v1/routes.js` — RESTful, permission-gated via `canUser()`.
 - **API v2:** `src/controllers/api/v2/routes.js` — token-based auth via `apiv2Auth`, includes MFA/batch endpoints.
