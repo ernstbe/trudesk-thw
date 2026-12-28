@@ -14,6 +14,7 @@
 
 const winston = require('../../../logger')
 const accountGuard = require('../../../helpers/accountGuard')
+const signOutDevices = require('../../../helpers/signOutDevices')
 const permissions = require('../../../permissions')
 const UserSchema = require('../../../models/user')
 const groupSchema = require('../../../models/group')
@@ -423,8 +424,7 @@ apiUsers.profileUpdate = async function (req, res) {
     })
 
     if (passwordUpdated) {
-      const Session = require('../../../models/session')
-      await Session.destroy(userResult._id)
+      await signOutDevices(userResult._id, req)
     }
 
     return res.json({ success: true, user: userResult })
@@ -560,8 +560,7 @@ apiUsers.update = async function (req, res) {
     })
 
     if (passwordUpdated) {
-      const Session = require('../../../models/session')
-      await Session.destroy(userResult._id)
+      await signOutDevices(userResult._id, req)
     }
 
     return res.json({ success: true, user: userResult })
