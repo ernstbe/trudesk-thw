@@ -577,6 +577,9 @@ apiUsers.update = async function (req, res) {
   }
 }
 
+// emailNotifications has its own endpoint in the v2 API.
+const SETTABLE_PREFERENCES = ['tourCompleted', 'autoRefreshTicketGrid', 'keyboardShortcuts', 'timezone']
+
 /**
  * @api {put} /api/v1/users/:username/updatepreferences Updates User Preferences
  * @apiName updatePreferences
@@ -603,22 +606,17 @@ apiUsers.update = async function (req, res) {
  }
  */
 apiUsers.updatePreferences = async function (req, res) {
-  const username = req.params.username
-  if (typeof username === 'undefined') {
+  const { preference, value } = req.body || {}
+
+  if (String(req.params.username).toLowerCase() !== String(req.user.username).toLowerCase()) {
+    return res.status(403).json({ success: false, error: 'Preferences can only be changed for your own account' })
+  }
+  if (!SETTABLE_PREFERENCES.includes(preference)) {
     return res.status(400).json({ success: false, error: 'Invalid Request' })
   }
 
   try {
-    const data = req.body
-    const preference = data.preference
-    const value = data.value
-
-    const user = await UserSchema.getUserByUsername(username)
-
-    if (user.preferences === null) {
-      user.preferences = {}
-    }
-
+    const user = await UserSchema.getUser(req.user._id)
     user.preferences[preference] = value
 
     const u = await user.save()
@@ -627,7 +625,7 @@ apiUsers.updatePreferences = async function (req, res) {
     return res.json({ success: true, user: resUser })
   } catch (err) {
     winston.warn('[API:USERS:UpdatePreferences] Error= ' + err)
-    return res.status(400).json({ success: false, error: err })
+    return res.status(400).json({ success: false, error: 'Invalid Request' })
   }
 }
 
