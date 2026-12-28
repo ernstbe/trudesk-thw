@@ -12,7 +12,7 @@
  *  Copyright (c) 2014-2019. All rights reserved.
  */
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useImperativeHandle } from 'react'
 import PropTypes from 'prop-types'
 
 import SettingItem from 'components/Settings/SettingItem'
@@ -21,14 +21,20 @@ import PermSwitchPartial from './permSwitchPartial'
 
 import helpers from 'lib/helpers'
 
-const PermissionGroupPartial = ({ title, subtitle, role, grants, roleSpecials: roleSpecialsProp = [] }) => {
+const PermissionGroupPartial = ({ title, subtitle, role, grants, roleSpecials = [], ref }) => {
   const [all, setAll] = useState('')
   const [create, setCreate] = useState('')
   const [view, setView] = useState('')
   const [update, setUpdate] = useState('')
   const [del, setDel] = useState('')
   const [special, setSpecial] = useState([])
-  const [roleSpecials, setRoleSpecials] = useState('')
+
+  // permissionBody reads the switches through this ref when saving.
+  useImperativeHandle(
+    ref,
+    () => ({ all, create, view, update, delete: del, special }),
+    [all, create, view, update, del, special]
+  )
 
   useEffect(() => {
     setAll(grants.all || '')
@@ -37,13 +43,7 @@ const PermissionGroupPartial = ({ title, subtitle, role, grants, roleSpecials: r
     setUpdate(grants.update || '')
     setDel(grants.delete || '')
     setSpecial(grants.special || [])
-
-    setRoleSpecials(roleSpecialsProp || [])
   }, [])
-
-  useEffect(() => {
-    setRoleSpecials(roleSpecialsProp)
-  }, [roleSpecialsProp])
 
   useEffect(() => {
     if (grants.all !== undefined) {
@@ -52,7 +52,7 @@ const PermissionGroupPartial = ({ title, subtitle, role, grants, roleSpecials: r
         return prev
       })
     }
-    if (all === true) {
+    if (grants.all === true) {
       if (create !== true) setCreate(true)
       if (view !== true) setView(true)
       if (update !== true) setUpdate(true)
@@ -195,6 +195,7 @@ PermissionGroupPartial.propTypes = {
   title: PropTypes.string.isRequired,
   subtitle: PropTypes.string,
   roleSpecials: PropTypes.array,
+  ref: PropTypes.oneOfType([PropTypes.func, PropTypes.object]),
   role: PropTypes.object.isRequired,
   grants: PropTypes.object.isRequired
 }

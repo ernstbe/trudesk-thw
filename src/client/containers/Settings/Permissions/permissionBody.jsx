@@ -36,6 +36,11 @@ function defaultGrants () {
   }
 }
 
+// Grants this page has switches for. All others are kept as they are when saving.
+const EDITABLE_GRANTS = [
+  'admin', 'settings', 'agent', 'tickets', 'comments', 'accounts', 'groups', 'teams', 'departments', 'reports', 'notices'
+]
+
 function buildPermArray (permGroup) {
   let arr = []
   if (permGroup.all) arr = ['*']
@@ -44,7 +49,7 @@ function buildPermArray (permGroup) {
     if (permGroup.view) arr.push('view')
     if (permGroup.update) arr.push('update')
     if (permGroup.delete) arr.push('delete')
-    if (permGroup.special) arr.push(permGroup.special.join(' '))
+    if (permGroup.special) arr.push(...permGroup.special)
   }
 
   return arr
@@ -132,6 +137,10 @@ const PermissionBody = ({ role, updatePermissions, showModal }) => {
     e => {
       e.preventDefault()
       const obj = {}
+      for (const grant of role.get('grants').toArray()) {
+        const [name, actions] = grant.split(':')
+        if (actions && !EDITABLE_GRANTS.includes(name)) obj[name] = actions.split(' ')
+      }
       obj._id = role.get('_id')
       if (isAdmin) {
         obj.admin = ['*']
