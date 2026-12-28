@@ -97,9 +97,29 @@ taskRunner.processRecurringTasks = async function () {
   }
 }
 
+/**
+ * The task's assignee, or null when they can no longer see the group (left it,
+ * or the account was deleted). The ticket is then created unassigned: skipping
+ * it would silently drop recurring work.
+ */
+async function usableAssignee (task) {
+  if (!task.ticketAssignee) return null
+  const { assertUsersCanAccessGroup } = require('../helpers/visibleGroups')
+  try {
+    await assertUsersCanAccessGroup([task.ticketAssignee], task.ticketGroup)
+    return task.ticketAssignee
+  } catch (err) {
+    if (err.statusCode !== 403) throw err
+    winston.warn('TaskRunner: Recurring task "' + task.name + '" creates its ticket without an assignee — ' + err.message)
+    return null
+  }
+}
+
 taskRunner.createTicketFromRecurringTask = async function (task) {
   const defaultStatus = await StatusSchema.findOne({ isResolved: false }).sort({ order: 1 })
   if (!defaultStatus) throw new Error('No open status found')
+
+  const assignee = await usableAssignee(task)
 
   const historyItem = {
     action: 'ticket:created',
@@ -120,8 +140,8 @@ taskRunner.createTicketFromRecurringTask = async function (task) {
     subscribers: [task.createdBy]
   }
 
-  if (task.ticketAssignee) {
-    ticketData.assignee = task.ticketAssignee
+  if (assignee) {
+    ticketData.assignee = assignee
   }
 
   if (task.checklist && task.checklist.length > 0) {
@@ -131,8 +151,8 @@ taskRunner.createTicketFromRecurringTask = async function (task) {
   }
 
   const ticket = new TicketSchema(ticketData)
-  if (task.ticketAssignee) {
-    ticket.addSubscriber(task.ticketAssignee)
+  if (assignee) {
+    ticket.addSubscriber(assignee)
   }
 
   const saved = await ticket.save()
@@ -141,9 +161,9 @@ taskRunner.createTicketFromRecurringTask = async function (task) {
   const emitter = require('../emitter')
   emitter.emit('ticket:created', { ticket: saved })
 
-  if (task.ticketAssignee) {
+  if (assignee) {
     const notifyAssignee = require('../helpers/notifyAssignee')
-    await notifyAssignee(task.ticketAssignee, task.createdBy, saved)
+    await notifyAssignee(assignee, task.createdBy, saved)
   }
 
   return saved
