@@ -71,9 +71,7 @@ module.exports = function (grunt) {
             'src/public/js/vendor/shepherd/css/shepherd-theme-arrows-fix.css',
             'src/public/js/vendor/shepherd/css/shepherd-theme-square.css',
             'src/public/js/vendor/shepherd/css/shepherd-theme-square-dark.css',
-            'src/public/js/vendor/easymde/dist/easymde.min.css',
-            'node_modules/react-grid-layout/css/styles.css',
-            'node_modules/react-resizable/css/styles.css'
+            'src/public/js/vendor/easymde/dist/easymde.min.css'
           ]
         }
       },
