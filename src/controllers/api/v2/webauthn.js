@@ -38,12 +38,23 @@ function getRpConfig (req) {
     return { rpID: cfg.rpId, rpName: cfg.rpName || 'Trudesk', origin: cfg.origin }
   }
 
+  // Docker has no config.yml. The deploy stack passes the public domain of the
+  // PWA, which Caddy serves over HTTPS only.
+  const domain = process.env.DOMAIN
+  if (domain) return { rpID: domain, rpName: 'Trudesk', origin: `https://${domain}` }
+
   logger.warn(
-    'webauthn: rpId/origin not configured (config.yml "webauthn" block) — falling back to the request Host ' +
+    'webauthn: rpId/origin not configured (config.yml "webauthn" block or DOMAIN) — falling back to the request Host ' +
       'header. This is INSECURE (Host is attacker-controllable) and must not be relied on in production.'
   )
   const host = req.headers.host || 'localhost'
   return { rpID: host.split(':')[0], rpName: 'Trudesk', origin: `${req.protocol}://${host}` }
+}
+
+// The client only shows a general message, so keep the reason in the log.
+function sendFailure (res, step, err) {
+  logger.warn(`webauthn: ${step} failed: ${JSON.stringify(err.message)}`)
+  return apiUtils.sendApiError(res, 500, err.message)
 }
 
 function challengeValid (challenge) {
@@ -71,7 +82,7 @@ webauthnApi.registrationOptions = async function (req, res) {
         id: c.credentialId,
         transports: c.transports
       })),
-      authenticatorSelection: { residentKey: 'preferred', userVerification: 'preferred' }
+      authenticatorSelection: { residentKey: 'preferred', userVerification: 'required' }
     })
 
     user.webauthnChallenge = { value: options.challenge, expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS) }
@@ -116,7 +127,7 @@ webauthnApi.registrationVerify = async function (req, res) {
 
     return apiUtils.sendApiSuccess(res)
   } catch (e) {
-    return apiUtils.sendApiError(res, 500, e.message)
+    return sendFailure(res, 'registration', e)
   }
 }
 
@@ -174,7 +185,7 @@ webauthnApi.authenticationOptions = async function (req, res) {
     const options = await simplewebauthn.generateAuthenticationOptions({
       rpID,
       allowCredentials,
-      userVerification: 'preferred'
+      userVerification: 'required'
     })
 
     // Same response shape whether or not the account exists, so this
@@ -241,7 +252,7 @@ webauthnApi.authenticationVerify = async function (req, res) {
     const tokens = await apiUtils.generateJWTToken(user, accessToken)
     return apiUtils.sendApiSuccess(res, { accessToken, token: tokens.token, refreshToken: tokens.refreshToken })
   } catch (e) {
-    return apiUtils.sendApiError(res, 500, e.message)
+    return sendFailure(res, 'sign-in', e)
   }
 }
 
