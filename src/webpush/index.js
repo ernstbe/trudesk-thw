@@ -24,11 +24,17 @@ const userSchema = require('../models/user')
 const PUBLIC_KEY_SETTING = 'webpush:vapid:publicKey'
 const PRIVATE_KEY_SETTING = 'webpush:vapid:privateKey'
 const SUBJECT_SETTING = 'webpush:vapid:subject'
-const DEFAULT_SUBJECT = 'mailto:admin@trudesk.local'
+
+// Contact address sent to the push services. It must look like a public one:
+// Apple answers 403 BadJwtToken to hosts like *.local, so no iPhone or Safari
+// would get any notification. The deploy stack passes DOMAIN.
+function defaultSubject () {
+  return 'https://' + (process.env.DOMAIN || 'github.com/ernstbe/trudesk-thw')
+}
 
 let publicKey = null
 let privateKey = null
-let subject = DEFAULT_SUBJECT
+let subject = null
 let initialized = false
 
 async function init () {
@@ -50,7 +56,7 @@ async function init () {
     winston.info('webpush: generated new VAPID keypair')
   }
 
-  subject = (subjSetting && subjSetting.value) || DEFAULT_SUBJECT
+  subject = (subjSetting && subjSetting.value) || defaultSubject()
   webpush.setVapidDetails(subject, publicKey, privateKey)
   initialized = true
 }
@@ -61,6 +67,14 @@ function getPublicKey () {
 
 function isInitialized () {
   return initialized
+}
+
+// Which push service refused and why. The rest of the endpoint is a secret
+// address of the device and stays out of the log.
+function describeFailure (endpoint, err) {
+  const host = URL.canParse(endpoint) ? new URL(endpoint).host : 'invalid endpoint'
+  const reason = String((err && (err.body || err.message)) || '').slice(0, 200)
+  return host + ' (' + ((err && err.statusCode) || 'no-status') + ') ' + JSON.stringify(reason)
 }
 
 /**
@@ -98,7 +112,7 @@ async function sendToUser (userId, payload) {
         if (status === 404 || status === 410) {
           toRemove.push(sub.endpoint)
         } else {
-          winston.warn('webpush: send failed (' + (status || 'no-status') + ') — ' + (err && err.message))
+          winston.warn('webpush: send failed: ' + describeFailure(sub.endpoint, err))
         }
       }
     })
